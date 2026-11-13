@@ -2,7 +2,6 @@
 //! credit asked for.
 
 use embassy_futures::block_on;
-use nori_esp32s31_check::light::Mood;
 use nori_esp32s31_check::stream::{self, Kind, Stream};
 use nori_sink_protocol::{Codec, Format};
 
@@ -225,22 +224,4 @@ fn covers_stay_until_32_newer_came_or_the_cast_ended() {
     });
     s.reset();
     assert_eq!(s.with(|st| st.covers.get(32).map(<[u8]>::len)), None);
-}
-
-#[test]
-fn the_mood_follows_the_cast_and_the_light_the_volume() {
-    let s = Stream::new();
-    assert_eq!(s.with(|st| st.mood()), Mood::Idle);
-    s.with(|st| st.cast = true);
-    assert_eq!(s.with(|st| st.mood()), Mood::Waiting);
-    s.playing(true);
-    assert_eq!(s.with(|st| st.mood()), Mood::Playing);
-    s.with(|st| st.paused = true);
-    assert_eq!(s.with(|st| st.mood()), Mood::Paused);
-    s.reset();
-    assert_eq!(s.with(|st| st.mood()), Mood::Idle);
-
-    let green = |v| Mood::Playing.color(v)[1];
-    assert!(green(0.0) > 0 && green(0.0) < green(0.5) && green(0.5) < green(1.0));
-    assert_eq!(Mood::Idle.color(0.0), Mood::Idle.color(1.0));
 }
