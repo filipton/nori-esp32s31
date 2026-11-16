@@ -15,7 +15,6 @@ use embassy_net::Stack;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::signal::Signal;
 
-
 /// The service a cast plugin browses for.
 const SERVICE: &str = "_nori-speaker";
 

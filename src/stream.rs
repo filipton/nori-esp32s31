@@ -13,7 +13,6 @@ use embassy_sync::channel::Channel;
 use embassy_sync::signal::Signal;
 use nori_sink_protocol::{Button, Codec, Device, Format};
 
-
 /// The ring's bytes.
 const DEPTH: usize = 12 * 1024 * 1024;
 
@@ -560,7 +559,6 @@ impl Stream {
     }
 }
 
-/// A `Format` as a record keeps it.
 /// The song whose audio follows, as nori names it.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Now<'a> {
@@ -576,6 +574,7 @@ pub struct Now<'a> {
 
 const NOW_HEAD: usize = 17;
 
+/// A `Now` as a record keeps it.
 pub fn encode_now(now: &Now) -> Vec<u8> {
     let mut out = Vec::with_capacity(NOW_HEAD + now.title.len() + now.artist.len() + now.album.len() + 2);
     out.extend_from_slice(&now.id.to_le_bytes());
@@ -599,6 +598,7 @@ pub fn decode_now(b: &[u8]) -> Option<Now<'_>> {
     Some(Now { id: u32_at(0), duration_ms: u32_at(4), cover: (head[8] != 0).then(|| u32_at(9)), at_ms: u32_at(13), title: text.next()?, artist: text.next()?, album: text.next()? })
 }
 
+/// A `Format` as a record keeps it.
 pub fn encode_format(f: &Format) -> [u8; 7] {
     let r = f.rate.to_le_bytes();
     let codec = match f.codec {

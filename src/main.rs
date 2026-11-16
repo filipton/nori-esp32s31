@@ -4,6 +4,8 @@
 
 #![no_std]
 #![no_main]
+// `core::f32::math::sqrt`: the FPU's square root, which libm's is not.
+#![feature(core_float_math)]
 
 extern crate alloc;
 
@@ -48,7 +50,6 @@ async fn main(spawner: Spawner) {
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
-
 
     let id = alloc::format!("{:012x}", esp_hal_wifimanager::get_efuse_mac());
     let setup: &'static str = alloc::format!("nori-{}", &id[..6]).leak();

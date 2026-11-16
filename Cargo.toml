@@ -46,6 +46,8 @@ mipidsi = "0.10"
 ssd1306 = { version = "0.10", features = ["async"] }
 embedded-graphics = "0.8"
 embedded-hal = "1"
+# The round screen's SPI while mipidsi sets it up.
+embedded-hal-bus = { version = "0.3", default-features = false }
 zune-jpeg = { version = "0.5", default-features = false }
 zune-core = { version = "0.5", default-features = false }
 

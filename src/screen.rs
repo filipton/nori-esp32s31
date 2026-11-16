@@ -4,6 +4,8 @@
 //! MISO), so the code cannot tell whether it is there.
 
 use alloc::vec::Vec;
+// The FPU's square root: libm's is done in software.
+use core::f32::math::sqrt;
 
 use embassy_futures::join::join;
 use embassy_futures::select::select;
@@ -11,15 +13,14 @@ use embassy_time::{Duration, Instant, Timer};
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::pixelcolor::raw::RawU16;
 use embedded_graphics::prelude::*;
-use embedded_hal::delay::DelayNs;
-use embedded_hal::spi::{Operation, SpiBus};
+use embedded_hal::spi::SpiBus;
+use embedded_hal_bus::spi::ExclusiveDevice;
+use esp_hal::Async;
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{Level, Output, OutputConfig};
 use esp_hal::peripherals::{DMA_AXI_CH0, GPIO20, GPIO21, GPIO22, GPIO23, GPIO24, SPI2};
 use esp_hal::spi::Mode;
 use esp_hal::spi::master::{Config, Spi, SpiDma};
-use esp_hal::{Async, Blocking};
-use static_cell::StaticCell;
 use esp_hal::time::Rate;
 use mipidsi::Builder;
 use mipidsi::interface::SpiInterface;
@@ -28,6 +29,7 @@ use mipidsi::options::{ColorInversion, ColorOrder};
 use zune_core::bytestream::ZCursor;
 use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
+use static_cell::StaticCell;
 use zune_jpeg::JpegDecoder;
 
 use crate::psram;
@@ -87,33 +89,6 @@ const CHUNK_BYTES: usize = SIZE * BLOCK * 2;
 /// A rectangle this small goes without DMA, which is slower to start than it is to send.
 const SMALL_BYTES: usize = 1024;
 
-/// The display's SPI while its setup runs: a device that only writes, CS low around each transaction.
-struct Dev {
-    spi: Spi<'static, Blocking>,
-    cs: Output<'static>,
-}
-
-impl embedded_hal::spi::ErrorType for Dev {
-    type Error = esp_hal::spi::Error;
-}
-
-impl embedded_hal::spi::SpiDevice for Dev {
-    fn transaction(&mut self, ops: &mut [Operation<'_, u8>]) -> Result<(), Self::Error> {
-        self.cs.set_low();
-        let done = ops.iter_mut().try_for_each(|op| match op {
-            Operation::Write(bytes) => SpiBus::write(&mut self.spi, bytes),
-            Operation::DelayNs(ns) => {
-                Delay::new().delay_ns(*ns);
-                Ok(())
-            }
-            _ => Ok(()),
-        });
-        let flushed = SpiBus::flush(&mut self.spi);
-        self.cs.set_high();
-        done.and(flushed)
-    }
-}
-
 /// The display after its setup: rectangles of pixels over SPI with DMA, each piece of them made while
 /// the one before goes out.
 struct Lcd {
@@ -145,8 +120,6 @@ impl Lcd {
         let started = command(0x2A, &be(x0, x1 - 1)).and_then(|_| command(0x2B, &be(y0, y1 - 1))).and_then(|_| command(0x2C, &[]));
         if let Err(e) = started {
             log::warn!("screen: window: {e:?}");
-        }
-        if started.is_err() {
             cs.set_high();
             return started;
         }
@@ -203,18 +176,20 @@ enum Showing {
 
 #[embassy_executor::task]
 pub async fn run(p: Pins, stream: &'static Stream) {
-    let spi = match Spi::new(p.spi, Config::default().with_frequency(Rate::from_mhz(SPI_MHZ)).with_mode(Mode::_0)) {
+    let mut spi = match Spi::new(p.spi, Config::default().with_frequency(Rate::from_mhz(SPI_MHZ)).with_mode(Mode::_0)) {
         Ok(spi) => spi.with_sck(p.sck).with_mosi(p.mosi),
         Err(e) => {
             log::error!("screen: spi: {e:?}; the screen stays off");
             return;
         }
     };
-    let cs = Output::new(p.cs, Level::High, OutputConfig::default());
+    let mut cs = Output::new(p.cs, Level::High, OutputConfig::default());
     let dc = Output::new(p.dc, Level::Low, OutputConfig::default());
     let rst = Output::new(p.rst, Level::High, OutputConfig::default());
     let mut buffer = [0u8; 512];
-    let interface = SpiInterface::new(Dev { spi, cs }, dc, &mut buffer);
+    // The setup goes without DMA, lent the SPI and CS.
+    let Ok(device) = ExclusiveDevice::new(&mut spi, &mut cs, Delay::new());
+    let interface = SpiInterface::new(device, dc, &mut buffer);
 
     // Most GC9A01 modules show colors inverted without this, and take blue first.
     let display = match Builder::new(GC9A01, interface).reset_pin(rst).invert_colors(ColorInversion::Inverted).color_order(ColorOrder::Bgr).init(&mut Delay::new()) {
@@ -226,7 +201,7 @@ pub async fn run(p: Pins, stream: &'static Stream) {
     };
     // Set up: from here on the SPI goes with DMA.
     let (interface, _, rst) = display.release();
-    let (Dev { spi, cs }, dc) = interface.release();
+    let (_, dc) = interface.release();
     static BUFS: StaticCell<[[u8; CHUNK_BYTES]; 2]> = StaticCell::new();
     let [a, b] = BUFS.init([[0; CHUNK_BYTES]; 2]);
     let mut lcd = Lcd { spi: spi.with_dma(p.dma).into_async(), dc, cs, _rst: rst, bufs: [a, b] };
@@ -443,14 +418,15 @@ fn fill(rgb: &[u8], w: usize, h: usize, base: &mut [Rgb565]) {
             let mut sum = [0u32; 3];
             for sy in y0..y1 {
                 let row = &rgb[((oy + sy) * w + ox + x0) * 3..((oy + sy) * w + ox + x1) * 3];
-                for px in row.chunks_exact(3) {
-                    sum[0] += px[0] as u32;
-                    sum[1] += px[1] as u32;
-                    sum[2] += px[2] as u32;
+                for px in row.as_chunks::<3>().0 {
+                    for (s, c) in sum.iter_mut().zip(px) {
+                        *s += *c as u32;
+                    }
                 }
             }
             let n = ((y1 - y0) * (x1 - x0)) as u32;
-            base[y * SIZE + x] = Rgb565::new((sum[0] / n >> 3) as u8, (sum[1] / n >> 2) as u8, (sum[2] / n >> 3) as u8);
+            let [r, g, b] = sum.map(|s| s / n);
+            base[y * SIZE + x] = Rgb565::new((r >> 3) as u8, (g >> 2) as u8, (b >> 3) as u8);
         }
     }
 }
@@ -578,7 +554,8 @@ fn block_rects<E>(inner: f32, outer: f32, mut rect: impl FnMut(usize, usize, usi
 /// ring over it.
 async fn blocks(lcd: &mut Lcd, front: &[Rgb565], inner: f32, outer: f32, ring: Look) -> Result<(), esp_hal::spi::Error> {
     let ends = Ends::of(ring);
-    let mut rects = heapless_rects();
+    // Two a block of rows.
+    let mut rects = Vec::with_capacity(2 * SIZE / BLOCK);
     _ = block_rects::<()>(inner, outer, |x0, x1, y0, y1| {
         rects.push((x0, x1, y0, y1));
         Ok(())
@@ -587,18 +564,6 @@ async fn blocks(lcd: &mut Lcd, front: &[Rgb565], inner: f32, outer: f32, ring: L
         lcd.rect(x0, x1, y0, y1, |x, y| compose(Polar::of(x, y), front[y * SIZE + x], ring, &ends)).await?;
     }
     Ok(())
-}
-
-/// Room for a band's rectangles: two a block of rows.
-fn heapless_rects() -> Vec<(usize, usize, usize, usize)> {
-    Vec::with_capacity(2 * SIZE / BLOCK)
-}
-
-/// The hardware's square root (libm's is done in software).
-fn sqrt(x: f32) -> f32 {
-    let r: f32;
-    unsafe { core::arch::asm!("fsqrt.s {0}, {1}", out(freg) r, in(freg) x, options(pure, nomem, nostack)) };
-    r
 }
 
 /// A pixel's place from the center: its offset, its radius and its degrees along the ring's sweep

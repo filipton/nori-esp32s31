@@ -5,7 +5,7 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use embassy_futures::select::select;
+use embassy_futures::select::{Either, select};
 use embassy_time::{Duration, Timer};
 use nori_sink_protocol::{Codec, Format};
 
@@ -19,7 +19,6 @@ const SILENCE: [u8; 1000] = [0; 1000];
 
 /// Frames moved to the codec at once.
 const CHUNK: usize = 1024;
-
 
 /// Held before the codec starts, against the network's jitter.
 const START_MS: u32 = 300;
@@ -148,7 +147,6 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
                     let shown = stream::Shown { title: n.title.into(), artist: n.artist.into(), album: n.album.into(), cover, duration_ms: n.duration_ms, at_ms: n.at_ms, from: s.played, rate };
                     s.now = Some(shown);
                 });
-                // No flash for a new song: the LED's current on the board's 5 V is heard in the speaker.
                 stream.changed();
                 pop(stream);
             }
@@ -197,7 +195,7 @@ impl Player {
             if stream.with(|s| s.holds(START_MS, rate)) {
                 return true;
             }
-            if let embassy_futures::select::Either::Second(()) = select(stream.woke.wait(), Timer::after(SETTLE)).await {
+            if let Either::Second(()) = select(stream.woke.wait(), Timer::after(SETTLE)).await {
                 return true;
             }
             if stream.with(|s| s.paused || s.first().is_none()) {
@@ -300,7 +298,6 @@ impl Player {
         let delay_us = self.output.delay_us();
         stream.with(|s| s.delay_us = delay_us);
     }
-
 }
 
 /// What a screen will show of the song at `at`.
