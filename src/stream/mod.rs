@@ -2,9 +2,11 @@
 //! frames placed in it: format, gain, now playing), each with the stream frame it starts at (frames
 //! since `Hello`). The receiver puts them in and keeps the credit; the player takes them out.
 
+mod covers;
+mod markers;
+mod ring;
+
 use alloc::string::String;
-use alloc::vec;
-use alloc::vec::Vec;
 use core::cell::RefCell;
 
 use embassy_sync::blocking_mutex::Mutex;
@@ -13,200 +15,13 @@ use embassy_sync::channel::Channel;
 use embassy_sync::signal::Signal;
 use nori_sink_protocol::{Button, Codec, Device, Format};
 
-/// The ring's bytes.
-const DEPTH: usize = 12 * 1024 * 1024;
+pub use covers::Covers;
+pub use markers::{Now, decode_format, decode_now, encode_format, encode_now};
+pub use ring::{Kind, Record};
+use ring::{DEPTH, HEAD, Ring};
 
 /// What the host may fill: the ring less its records' heads and the end a record does not fit in.
 pub const BUFFER_BYTES: u32 = (DEPTH - 256 * 1024) as u32;
-
-/// Covers kept for `Now` to name, oldest going first: as many as nori counts on a device keeping.
-const COVERS: usize = 32;
-
-/// The most bytes a cover takes.
-const COVER_BYTES: usize = 64 * 1024;
-
-/// A record's head: kind, payload length, frames, frames skipped, start.
-const HEAD: usize = 24;
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind {
-    Pcm,
-    Encoded,
-    Format,
-    Gain,
-    Now,
-    /// The rest of the ring is unused; the next record is at its start.
-    Wrap,
-}
-
-impl Kind {
-    fn of(b: u8) -> Kind {
-        [Kind::Pcm, Kind::Encoded, Kind::Format, Kind::Gain, Kind::Now].get(b as usize).copied().unwrap_or(Kind::Wrap)
-    }
-
-    fn code(self) -> u8 {
-        self as u8
-    }
-
-    fn is_audio(self) -> bool {
-        matches!(self, Kind::Pcm | Kind::Encoded)
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct Record {
-    pub kind: Kind,
-    pub len: u32,
-    /// The frames it plays (a flush may shorten it).
-    pub frames: u32,
-    /// Encoded: frames its decoding starts with that are not played.
-    pub skip: u32,
-    /// The stream frame its first played frame is.
-    pub start: u64,
-}
-
-struct Ring {
-    bytes: Vec<u8>,
-    read: usize,
-    write: usize,
-    /// Bytes in use, the unused end before a wrap included.
-    used: usize,
-}
-
-impl Ring {
-    fn head_at(&self, at: usize) -> Record {
-        let b = &self.bytes[at..at + HEAD];
-        let u32_at = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-        Record { kind: Kind::of(b[0]), len: u32_at(4), frames: u32_at(8), skip: u32_at(12), start: u32_at(16) as u64 | (u32_at(20) as u64) << 32 }
-    }
-
-    fn set_head(&mut self, at: usize, r: &Record) {
-        let b = &mut self.bytes[at..at + HEAD];
-        b[0] = r.kind.code();
-        b[4..8].copy_from_slice(&r.len.to_le_bytes());
-        b[8..12].copy_from_slice(&r.frames.to_le_bytes());
-        b[12..16].copy_from_slice(&r.skip.to_le_bytes());
-        b[16..24].copy_from_slice(&r.start.to_le_bytes());
-    }
-
-    /// Where the record at `at` is: past an end too short for a head, or a wrap, the ring's start.
-    fn settle(&self, at: usize) -> usize {
-        if DEPTH - at < HEAD || self.head_at(at).kind == Kind::Wrap { 0 } else { at }
-    }
-
-    /// The record at the read place, if any.
-    fn first(&self) -> Option<(usize, Record)> {
-        if self.used == 0 {
-            return None;
-        }
-        let at = self.settle(self.read);
-        Some((at, self.head_at(at)))
-    }
-
-    /// Where the record after the one at `at` is, or none at the writer's place.
-    fn after(&self, at: usize, r: &Record) -> Option<usize> {
-        let next = at + HEAD + r.len as usize;
-        if next == self.write {
-            return None;
-        }
-        Some(self.settle(next))
-    }
-
-    /// Drops the first record.
-    fn pop(&mut self) {
-        let Some((at, r)) = self.first() else { return };
-        let skipped = if at < self.read { DEPTH - self.read } else { 0 };
-        self.used -= skipped + HEAD + r.len as usize;
-        self.read = at + HEAD + r.len as usize;
-        if self.used == 0 {
-            self.read = 0;
-            self.write = 0;
-        }
-    }
-
-    /// Puts a record in, if it fits.
-    fn put(&mut self, r: &Record, payload: &[u8]) -> bool {
-        let n = HEAD + payload.len();
-        if self.used == 0 {
-            self.read = 0;
-            self.write = 0;
-        }
-        let at = if self.used == 0 || self.write > self.read {
-            if DEPTH - self.write >= n {
-                self.write
-            } else if self.read >= n {
-                if DEPTH - self.write >= HEAD {
-                    let wrap = Record { kind: Kind::Wrap, len: 0, frames: 0, skip: 0, start: 0 };
-                    self.set_head(self.write, &wrap);
-                }
-                self.used += DEPTH - self.write;
-                0
-            } else {
-                return false;
-            }
-        } else if self.read - self.write >= n {
-            self.write
-        } else {
-            return false;
-        };
-        self.set_head(at, r);
-        self.bytes[at + HEAD..at + n].copy_from_slice(payload);
-        self.write = at + n;
-        self.used += n;
-        true
-    }
-
-    /// Ends the ring at `at`: what is there and after it is dropped.
-    fn cut(&mut self, at: usize) {
-        self.write = at;
-        self.used = if at >= self.read { at - self.read } else { DEPTH - self.read + at };
-        if self.used == 0 {
-            self.read = 0;
-            self.write = 0;
-        }
-    }
-
-    fn free(&self) -> usize {
-        DEPTH - self.used
-    }
-}
-
-/// The covers nori sent, by id.
-pub struct Covers {
-    bytes: Vec<u8>,
-    /// Each slot's id and length.
-    slots: [Option<(u32, usize)>; COVERS],
-    next: usize,
-}
-
-impl Covers {
-    fn new() -> Covers {
-        // Larger than the internal heap, so it is allocated in PSRAM.
-        Covers { bytes: vec![0; COVERS * COVER_BYTES], slots: [None; COVERS], next: 0 }
-    }
-
-    /// Keeps `jpeg` under `id`; false if it is too big to.
-    pub fn keep(&mut self, id: u32, jpeg: &[u8]) -> bool {
-        if jpeg.len() > COVER_BYTES {
-            return false;
-        }
-        self.bytes[self.next * COVER_BYTES..][..jpeg.len()].copy_from_slice(jpeg);
-        self.slots[self.next] = Some((id, jpeg.len()));
-        self.next = (self.next + 1) % COVERS;
-        true
-    }
-
-    pub fn get(&self, id: u32) -> Option<&[u8]> {
-        let slot = self.slots.iter().position(|s| s.is_some_and(|(held, _)| held == id))?;
-        let (_, len) = self.slots[slot]?;
-        Some(&self.bytes[slot * COVER_BYTES..][..len])
-    }
-
-    fn clear(&mut self) {
-        self.slots = [None; COVERS];
-        self.next = 0;
-    }
-}
 
 pub struct State {
     ring: Ring,
@@ -398,10 +213,8 @@ pub struct Stream {
 
 impl Stream {
     pub fn new() -> &'static Stream {
-        // Larger than the internal heap, so it is allocated in PSRAM.
-        let ring = Ring { bytes: vec![0; DEPTH], read: 0, write: 0, used: 0 };
         let state = State {
-            ring,
+            ring: Ring::new(),
             next: 0,
             played: 0,
             consumed: 0,
@@ -557,64 +370,4 @@ impl Stream {
         self.woke.signal(());
         self.room.signal(());
     }
-}
-
-/// The song whose audio follows, as nori names it.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Now<'a> {
-    pub id: u32,
-    pub title: &'a str,
-    pub artist: &'a str,
-    pub album: &'a str,
-    pub duration_ms: u32,
-    pub cover: Option<u32>,
-    /// Where in the song the audio after it starts, ms.
-    pub at_ms: u32,
-}
-
-const NOW_HEAD: usize = 17;
-
-/// A `Now` as a record keeps it.
-pub fn encode_now(now: &Now) -> Vec<u8> {
-    let mut out = Vec::with_capacity(NOW_HEAD + now.title.len() + now.artist.len() + now.album.len() + 2);
-    out.extend_from_slice(&now.id.to_le_bytes());
-    out.extend_from_slice(&now.duration_ms.to_le_bytes());
-    out.push(now.cover.is_some() as u8);
-    out.extend_from_slice(&now.cover.unwrap_or(0).to_le_bytes());
-    out.extend_from_slice(&now.at_ms.to_le_bytes());
-    for (i, text) in [now.title, now.artist, now.album].iter().enumerate() {
-        if i > 0 {
-            out.push(0);
-        }
-        out.extend_from_slice(text.as_bytes());
-    }
-    out
-}
-
-pub fn decode_now(b: &[u8]) -> Option<Now<'_>> {
-    let (head, text) = b.split_at_checked(NOW_HEAD)?;
-    let u32_at = |i: usize| u32::from_le_bytes([head[i], head[i + 1], head[i + 2], head[i + 3]]);
-    let mut text = core::str::from_utf8(text).ok()?.split('\0');
-    Some(Now { id: u32_at(0), duration_ms: u32_at(4), cover: (head[8] != 0).then(|| u32_at(9)), at_ms: u32_at(13), title: text.next()?, artist: text.next()?, album: text.next()? })
-}
-
-/// A `Format` as a record keeps it.
-pub fn encode_format(f: &Format) -> [u8; 7] {
-    let r = f.rate.to_le_bytes();
-    let codec = match f.codec {
-        Codec::Pcm => 0,
-        Codec::Flac => 1,
-        Codec::Mp3 => 2,
-    };
-    [r[0], r[1], r[2], r[3], f.channels, f.bits, codec]
-}
-
-pub fn decode_format(b: &[u8]) -> Option<Format> {
-    let codec = match b.get(6)? {
-        0 => Codec::Pcm,
-        1 => Codec::Flac,
-        2 => Codec::Mp3,
-        _ => return None,
-    };
-    Some(Format { rate: u32::from_le_bytes([b[0], b[1], b[2], b[3]]), channels: b[4], bits: b[5], codec })
 }

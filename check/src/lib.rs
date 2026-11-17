@@ -9,5 +9,5 @@ extern crate alloc;
 pub mod flac;
 #[path = "../../src/mp3.rs"]
 pub mod mp3;
-#[path = "../../src/stream.rs"]
+#[path = "../../src/stream/mod.rs"]
 pub mod stream;
