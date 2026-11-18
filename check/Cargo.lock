@@ -78,9 +78,9 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.9.3"
+version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
  "hash32",
  "stable_deref_trait",
@@ -105,8 +105,8 @@ dependencies = [
 
 [[package]]
 name = "nori-sink-protocol"
-version = "0.7.2"
-source = "git+https://github.com/norifm/nori?branch=master#81c873a4b7da9bc1cd2c02978d30e0f1e591c798"
+version = "0.9.5"
+source = "git+https://github.com/norifm/nori?branch=master#4127b4cf6f61fad17273c2acf8ec2f515fd71186"
 
 [[package]]
 name = "stable_deref_trait"

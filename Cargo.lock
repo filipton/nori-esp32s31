@@ -70,7 +70,7 @@ checksum = "c0cb6f3d4773a2107b94cbeccaa5b5f0b35a88389b5d522d13d659f64317b22d"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -123,7 +123,7 @@ dependencies = [
  "embedded-io 0.7.1",
  "embedded-io-async 0.7.0",
  "futures-intrusive",
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -147,9 +147,9 @@ dependencies = [
 
 [[package]]
 name = "bumpalo"
-version = "3.20.3"
+version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
+checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "byte-slice-cast"
@@ -171,9 +171,9 @@ checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
 
 [[package]]
 name = "cc"
-version = "1.10.0"
+version = "1.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86e055fa6e3e40ad6187ba25b6855eeb635d5271f8e0f0e1e9a5826b8d75bea0"
+checksum = "33ef9e3e8154a45c7a95cff4c1299702106ad94062d7bb85fdc5d3a5afd91d45"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -184,6 +184,12 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "cmov"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "const-default"
@@ -211,6 +217,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpubits"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -221,9 +233,9 @@ dependencies = [
 
 [[package]]
 name = "crc32fast"
-version = "1.5.3"
+version = "1.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055"
+checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
 dependencies = [
  "cfg-if",
 ]
@@ -251,6 +263,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "hybrid-array",
+]
+
+[[package]]
+name = "ctutils"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "261af4dc7a06ea8a527a8717d8cbba3417530d6ea14e1edb3de6b67806be474f"
+dependencies = [
+ "cmov",
 ]
 
 [[package]]
@@ -320,7 +341,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "strsim",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -353,7 +374,7 @@ checksum = "2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785"
 dependencies = [
  "darling_core 0.24.1",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -375,7 +396,7 @@ dependencies = [
  "defmt-parser",
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -483,7 +504,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b68712c02bff2348323c1441ab2e8528e32af4f8f9edf29356356290328c8e6"
 dependencies = [
  "domain-macros",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "jiff",
  "octseq",
 ]
@@ -509,7 +530,7 @@ dependencies = [
  "edge-raw",
  "embassy-futures",
  "embassy-time",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "num_enum",
  "rand_core 0.10.1",
 ]
@@ -525,7 +546,7 @@ dependencies = [
  "embassy-futures",
  "embassy-sync 0.8.0",
  "embassy-time",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "log",
  "rand_core 0.10.1",
 ]
@@ -633,7 +654,7 @@ dependencies = [
  "embassy-time",
  "embedded-io-async 0.7.0",
  "embedded-nal-async",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "managed",
  "smoltcp",
 ]
@@ -683,7 +704,7 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "futures-core",
  "futures-sink",
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -718,7 +739,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "168297bf80aaf114b3c9ad589bf38b01b3009b9af7f97cd18086c5bbf96f5693"
 dependencies = [
  "embassy-executor-timer-queue",
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -905,7 +926,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 [[package]]
 name = "esp-alloc"
 version = "0.11.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "allocator-api2",
  "document-features",
@@ -920,13 +941,13 @@ dependencies = [
 [[package]]
 name = "esp-backtrace"
 version = "0.20.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-config",
  "esp-metadata-generated",
  "esp-println",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "riscv",
  "xtensa-lx",
 ]
@@ -934,7 +955,7 @@ dependencies = [
 [[package]]
 name = "esp-bootloader-esp-idf"
 version = "0.6.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-config",
@@ -951,7 +972,7 @@ dependencies = [
 [[package]]
 name = "esp-config"
 version = "0.8.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-metadata-generated",
@@ -963,7 +984,7 @@ dependencies = [
 [[package]]
 name = "esp-hal"
 version = "1.2.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "bitfield",
  "bytemuck",
@@ -1003,13 +1024,13 @@ dependencies = [
  "esp32p4",
  "esp32s2",
  "esp32s3",
- "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50)",
+ "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0)",
  "fugit",
+ "ghash",
  "instability",
  "nb 1.1.0",
  "paste",
  "portable-atomic",
- "portable_atomic_enum",
  "rand_core 0.10.1",
  "rand_core 0.6.4",
  "rand_core 0.9.5",
@@ -1039,7 +1060,7 @@ dependencies = [
 [[package]]
 name = "esp-hal-procmacros"
 version = "0.23.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "proc-macro-crate",
@@ -1051,8 +1072,9 @@ dependencies = [
 
 [[package]]
 name = "esp-hal-wifimanager"
-version = "0.6.5"
-source = "git+https://github.com/filipton/esp-hal-wifimanager?branch=master#229774443081c8ae65c48ef996409617ba50def4"
+version = "0.6.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ca8d401c85fa8611d35dceb23d250690997ee4841d96805e6b50d30a8ad2026"
 dependencies = [
  "edge-dhcp",
  "edge-nal",
@@ -1070,7 +1092,7 @@ dependencies = [
  "esp-radio",
  "esp-rtos",
  "esp-storage",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "include-minifier",
  "log",
  "portable-atomic",
@@ -1083,7 +1105,7 @@ dependencies = [
 [[package]]
 name = "esp-metadata-generated"
 version = "0.6.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 
 [[package]]
 name = "esp-nvs"
@@ -1099,7 +1121,7 @@ dependencies = [
 [[package]]
 name = "esp-phy"
 version = "0.3.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-config",
@@ -1107,13 +1129,13 @@ dependencies = [
  "esp-metadata-generated",
  "esp-sync",
  "esp-wifi-sys-esp32s31",
- "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50)",
+ "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0)",
 ]
 
 [[package]]
 name = "esp-println"
 version = "0.18.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-metadata-generated",
@@ -1125,7 +1147,7 @@ dependencies = [
 [[package]]
 name = "esp-radio"
 version = "1.0.0-beta.2"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "allocator-api2",
  "bt-hci",
@@ -1159,7 +1181,7 @@ dependencies = [
  "esp-wifi-sys-esp32s2",
  "esp-wifi-sys-esp32s3",
  "esp-wifi-sys-esp32s31",
- "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50)",
+ "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0)",
  "instability",
  "num-derive",
  "num-traits",
@@ -1171,7 +1193,7 @@ dependencies = [
 [[package]]
 name = "esp-radio-rtos-driver"
 version = "0.4.2"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "esp-sync",
  "portable-atomic",
@@ -1180,7 +1202,7 @@ dependencies = [
 [[package]]
 name = "esp-riscv-rt"
 version = "0.15.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "riscv",
@@ -1190,17 +1212,17 @@ dependencies = [
 [[package]]
 name = "esp-rom-sys"
 version = "0.1.5"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "esp-metadata-generated",
- "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50)",
+ "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0)",
 ]
 
 [[package]]
 name = "esp-rtos"
 version = "0.4.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "allocator-api2",
  "defmt",
@@ -1215,6 +1237,7 @@ dependencies = [
  "esp-hal-procmacros",
  "esp-metadata-generated",
  "esp-radio-rtos-driver",
+ "esp-riscv-rt",
  "esp-rom-sys",
  "esp-sync",
  "portable-atomic",
@@ -1225,7 +1248,7 @@ dependencies = [
 [[package]]
 name = "esp-storage"
 version = "0.10.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "embedded-storage",
@@ -1234,21 +1257,21 @@ dependencies = [
  "esp-metadata-generated",
  "esp-rom-sys",
  "esp-sync",
- "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50)",
+ "esp32s31 0.3.0 (git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0)",
 ]
 
 [[package]]
 name = "esp-sync"
 version = "0.3.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "embassy-sync 0.6.2",
  "embassy-sync 0.7.2",
  "embassy-sync 0.8.0",
+ "esp-hal-procmacros",
  "esp-metadata-generated",
  "riscv",
- "xtensa-lx",
 ]
 
 [[package]]
@@ -1309,7 +1332,7 @@ source = "git+https://github.com/esp-rs/esp-wifi-sys.git?rev=5afc3a3#5afc3a38cc1
 [[package]]
 name = "esp32"
 version = "0.42.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1317,7 +1340,7 @@ dependencies = [
 [[package]]
 name = "esp32c2"
 version = "0.31.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1325,7 +1348,7 @@ dependencies = [
 [[package]]
 name = "esp32c3"
 version = "0.34.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1333,7 +1356,7 @@ dependencies = [
 [[package]]
 name = "esp32c5"
 version = "0.4.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1341,7 +1364,7 @@ dependencies = [
 [[package]]
 name = "esp32c6"
 version = "0.25.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1349,7 +1372,7 @@ dependencies = [
 [[package]]
 name = "esp32c61"
 version = "0.5.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1357,7 +1380,7 @@ dependencies = [
 [[package]]
 name = "esp32h2"
 version = "0.21.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1365,7 +1388,7 @@ dependencies = [
 [[package]]
 name = "esp32h4"
 version = "0.1.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1373,7 +1396,7 @@ dependencies = [
 [[package]]
 name = "esp32p4"
 version = "0.4.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "critical-section",
  "vcell",
@@ -1382,7 +1405,7 @@ dependencies = [
 [[package]]
 name = "esp32s2"
 version = "0.33.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1390,7 +1413,7 @@ dependencies = [
 [[package]]
 name = "esp32s3"
 version = "0.37.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "vcell",
 ]
@@ -1407,7 +1430,7 @@ dependencies = [
 [[package]]
 name = "esp32s31"
 version = "0.3.0"
-source = "git+https://github.com/esp-rs/esp-pacs.git?rev=5cb8c50#5cb8c50df887fb2653953dbc03a5f05dc07f11d3"
+source = "git+https://github.com/esp-rs/esp-pacs.git?rev=7d2c8e0#7d2c8e06ea75cc6eeb9166ba7ba341894dc071f4"
 dependencies = [
  "critical-section",
  "vcell",
@@ -1421,9 +1444,9 @@ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
 name = "flate2"
-version = "1.1.10"
+version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
  "crc32fast",
  "miniz_oxide",
@@ -1533,17 +1556,16 @@ checksum = "1d758ba1b47b00caf47f24925c0074ecb20d6dfcffe7f6d53395c0465674841a"
 
 [[package]]
 name = "generator"
-version = "0.8.11"
+version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1be81b31c9ce4caf7f3178eeb90662bb1864d3ad363ec6bdada3201adff19c37"
+checksum = "ea6c6a73cd1aa4f4f00c02b109fa55d3a9d6ecc2fc4f53177b74ed6ee23b0c53"
 dependencies = [
  "cc",
- "cfg-if",
  "libc",
  "log",
  "rustversion",
- "windows-link",
- "windows-result",
+ "windows-core",
+ "windows-sys",
 ]
 
 [[package]]
@@ -1554,6 +1576,16 @@ checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
 dependencies = [
  "typenum",
  "version_check",
+]
+
+[[package]]
+name = "ghash"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2eecf2d5dc9b66b732b97707a0210906b1d30523eb773193ab777c0c84b3e8d5"
+dependencies = [
+ "polyval",
+ "zeroize",
 ]
 
 [[package]]
@@ -1583,9 +1615,9 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.9.3"
+version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
  "hash32",
  "serde_core",
@@ -1654,22 +1686,21 @@ dependencies = [
  "indoc",
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "itoa"
-version = "1.0.18"
+version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jiff"
-version = "0.2.38"
+version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2b005715dcbeb0089a3c0dab99f2ff1cc3b2525323552703d648585d342a383"
+checksum = "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
 dependencies = [
- "defmt",
  "jiff-core",
  "jiff-static",
  "log",
@@ -1680,19 +1711,18 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "0.1.1"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e52fe76043ccecc9005d2305ebaadf7d7fc0cc89ca6baa10a94d6bc68c7128c"
+checksum = "e599b80292e597019b8b3e392de3f4bea2959ddfb8c7dff60e035e9e311a2c1b"
 dependencies = [
- "defmt",
  "log",
 ]
 
 [[package]]
 name = "jiff-static"
-version = "0.2.38"
+version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2cc9817253cf7c7ee4684451bd327e88d6f3658014e54a29198625590650695c"
+checksum = "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
 dependencies = [
  "jiff-core",
  "proc-macro2",
@@ -1702,9 +1732,9 @@ dependencies = [
 
 [[package]]
 name = "js-sys"
-version = "0.3.106"
+version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5"
+checksum = "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a"
 dependencies = [
  "cfg-if",
  "futures-util",
@@ -1752,15 +1782,15 @@ dependencies = [
 
 [[package]]
 name = "log"
-version = "0.4.34"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "loom"
-version = "0.7.2"
+version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "419e0dc8046cb947daa77eb95ae174acfbddb7673b4151f56d1eed8e93fbfaca"
+checksum = "f1611ddbf89dc6ae42cfbd51fc207836140130257646eab8d6d2fb16577db2d2"
 dependencies = [
  "cfg-if",
  "generator",
@@ -1891,8 +1921,8 @@ dependencies = [
 
 [[package]]
 name = "nori-sink-protocol"
-version = "0.7.2"
-source = "git+https://github.com/norifm/nori?branch=master#81c873a4b7da9bc1cd2c02978d30e0f1e591c798"
+version = "0.9.5"
+source = "git+https://github.com/norifm/nori?branch=master#4127b4cf6f61fad17273c2acf8ec2f515fd71186"
 
 [[package]]
 name = "nu-ansi-term"
@@ -1950,7 +1980,7 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "182eab3e1cd9cdc0ecf1ce3342d9844f3dc7d098f0694569bfdf327b612d69fd"
 dependencies = [
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -1970,6 +2000,18 @@ name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+
+[[package]]
+name = "polyval"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0fa31d631f2b2cb2a544d0aa321ce847a94764d701ca2becc411138b93d49cd"
+dependencies = [
+ "cpubits",
+ "cpufeatures",
+ "universal-hash",
+ "zeroize",
+]
 
 [[package]]
 name = "portable-atomic"
@@ -2089,9 +2131,9 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "regex-automata"
-version = "0.4.18"
+version = "0.4.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -2100,9 +2142,9 @@ dependencies = [
 
 [[package]]
 name = "regex-syntax"
-version = "0.8.11"
+version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "riscv"
@@ -2238,7 +2280,7 @@ checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2307,9 +2349,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.4"
+version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "smoltcp"
@@ -2320,7 +2362,7 @@ dependencies = [
  "bitflags 1.3.2",
  "byteorder",
  "cfg-if",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "managed",
 ]
 
@@ -2431,9 +2473,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.9"
+version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
+checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2466,7 +2508,7 @@ checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2480,18 +2522,18 @@ dependencies = [
 
 [[package]]
 name = "toml_datetime"
-version = "1.1.2+spec-1.1.0"
+version = "1.1.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b86d767906c6c42421dcba507eb9d203e779497710a47782a224bb871653053"
+checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
 dependencies = [
  "serde_core",
 ]
 
 [[package]]
 name = "toml_edit"
-version = "0.25.17+spec-1.1.0"
+version = "0.25.19+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3641d5bbb5349a79e1020a242d251efbc546ad8048d133958323ce9c40a9c9c"
+checksum = "dd43688c4858d7264ae1cf9a9f874a67c3feb74a883b1cd7bebd6a4ea8307218"
 dependencies = [
  "indexmap",
  "toml_datetime",
@@ -2581,7 +2623,7 @@ dependencies = [
  "embassy-time",
  "embedded-io 0.7.1",
  "futures",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "static_cell",
  "trouble-host-macros",
  "zerocopy",
@@ -2632,6 +2674,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
 [[package]]
+name = "universal-hash"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4987bdc12753382e0bec4a65c50738ffaabc998b9cdd1f952fb5f39b0048a96"
+dependencies = [
+ "crypto-common 0.2.2",
+ "ctutils",
+]
+
+[[package]]
 name = "unsafe-libyaml"
 version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2639,9 +2691,9 @@ checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
 name = "uuid"
-version = "1.29.0"
+version = "1.29.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a0e2d11620c50695fe12bbbfde96b3477fe606e7284c22d505c12ce51214514"
+checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
@@ -2673,12 +2725,11 @@ checksum = "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d"
 
 [[package]]
 name = "wasm-bindgen"
-version = "0.2.129"
+version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409"
+checksum = "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
 dependencies = [
  "cfg-if",
- "once_cell",
  "rustversion",
  "wasm-bindgen-macro",
  "wasm-bindgen-shared",
@@ -2686,9 +2737,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro"
-version = "0.2.129"
+version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535"
+checksum = "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9"
 dependencies = [
  "quote",
  "wasm-bindgen-macro-support",
@@ -2696,22 +2747,22 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro-support"
-version = "0.2.129"
+version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7"
+checksum = "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a"
 dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
  "wasm-bindgen-shared",
 ]
 
 [[package]]
 name = "wasm-bindgen-shared"
-version = "0.2.129"
+version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6"
+checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
 ]
@@ -2726,18 +2777,68 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-core"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "803590c6856f51d15fa2e9fabe4f4703122c8737f72ef2741b4ac09d4c2192f5"
+dependencies = [
+ "windows-implement",
+ "windows-interface",
+ "windows-link 0.100.0",
+ "windows-result",
+ "windows-strings",
+]
+
+[[package]]
+name = "windows-implement"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1bc1bc82e5a1b1a4d7255861b07881a0407b552f50a4d8543c0c7276fa96f6e8"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "windows-interface"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3f7005c3b757b9b82c2f40c0e71094ff1080adddaf3e8b6ce99b545d3c48796"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 
 [[package]]
-name = "windows-result"
-version = "0.4.1"
+name = "windows-link"
+version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
+checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
+
+[[package]]
+name = "windows-result"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44873a1ef61c85d5e2991db91fe656cfcf0731097e00dff1ac860f1cb3b752a0"
 dependencies = [
- "windows-link",
+ "windows-link 0.100.0",
+]
+
+[[package]]
+name = "windows-strings"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a70b590c684f1d2854f74999896f7c0558f1bdde62f599088599e20ea1d2f60"
+dependencies = [
+ "windows-link 0.100.0",
 ]
 
 [[package]]
@@ -2746,14 +2847,14 @@ version = "0.61.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
 name = "winnow"
-version = "1.0.4"
+version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
+checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
 ]
@@ -2771,7 +2872,7 @@ dependencies = [
 [[package]]
 name = "xtensa-lx"
 version = "0.13.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "critical-section",
 ]
@@ -2779,7 +2880,7 @@ dependencies = [
 [[package]]
 name = "xtensa-lx-rt"
 version = "0.23.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "document-features",
  "xtensa-lx",
@@ -2789,7 +2890,7 @@ dependencies = [
 [[package]]
 name = "xtensa-lx-rt-proc-macros"
 version = "0.5.0"
-source = "git+https://github.com/esp-rs/esp-hal?rev=5c0820cf9e2be0a49719bd71c30e7a45cae48134#5c0820cf9e2be0a49719bd71c30e7a45cae48134"
+source = "git+https://github.com/esp-rs/esp-hal?rev=ac8a6150202b65cae604e5a04fc5f9fb220b2da8#ac8a6150202b65cae604e5a04fc5f9fb220b2da8"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2815,6 +2916,12 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zlib-rs"

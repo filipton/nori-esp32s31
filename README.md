@@ -9,7 +9,7 @@ nori casts to it (PCM, FLAC, MP3) through the board's ES8311 codec, and shows th
 cargo run --release   # builds, flashes and monitors
 ```
 
-Nightly. esp-hal and esp-hal-wifimanager come from git for now (`[patch.crates-io]`).
+Nightly. esp-hal comes from git for now (`[patch.crates-io]`): its releases have no S31 radio yet.
 
 ## Set up
 
