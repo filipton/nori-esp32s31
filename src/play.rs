@@ -74,7 +74,7 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
         fade: Fade { gain: 1.0, step: 0.0, left: 0 },
         song_gain: 1.0,
         flac: Flac::new(psram::vec(0, flac::PLANES)),
-        mp3: Box::new(Mp3::new()),
+        mp3: Mp3::new(),
         packet: Vec::new(),
         samples: psram::vec(0, 2 * flac::MAX_BLOCK),
         decoded: None,

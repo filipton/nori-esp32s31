@@ -1,5 +1,6 @@
 //! MP3 as nori's offload sends it: the file's frames one by one, decoded to 32-bit stereo.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use nanomp3_core::{Decoder, MAX_SAMPLES_PER_FRAME};
 
@@ -27,13 +28,23 @@ pub struct Mp3 {
 }
 
 impl Mp3 {
-    pub fn new() -> Mp3 {
-        Mp3 { decoder: Decoder::new(), input: Vec::new(), pcm: [0; MAX_SAMPLES_PER_FRAME] }
+    /// On the heap, and built there: it takes 32 KB, more than a stack holds.
+    pub fn new() -> Box<Mp3> {
+        let mut mp3 = Box::<Mp3>::new_uninit();
+        let at = mp3.as_mut_ptr();
+        // SAFETY: each field is written once, in place, before `assume_init`. The decoder comes
+        // from a constant, so no copy of it passes through the stack.
+        unsafe {
+            (&raw mut (*at).decoder).write(const { Decoder::new() });
+            (&raw mut (*at).input).write(Vec::new());
+            (&raw mut (*at).pcm).write_bytes(0, 1);
+            mp3.assume_init()
+        }
     }
 
     /// A new stream: what the last left in the decoder is not heard.
     pub fn reset(&mut self) {
-        self.decoder = Decoder::new();
+        self.decoder = const { Decoder::new() };
     }
 
     /// Decodes packet `p` into `out` (interleaved stereo, 32-bit): always the frames its header says,
