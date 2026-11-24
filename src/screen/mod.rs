@@ -44,7 +44,6 @@ enum Showing {
     Cover(u32),
 }
 
-#[embassy_executor::task]
 pub async fn run(p: Pins, stream: &'static Stream) {
     let Some(mut lcd) = Lcd::new(p) else { return };
 

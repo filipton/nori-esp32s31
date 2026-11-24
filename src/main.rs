@@ -32,9 +32,6 @@ use static_cell::StaticCell;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-/// The second core's stack (internal RAM: the core starts on it). A cover's decoder is on the heap.
-const SCREENS_STACK: usize = 32 * 1024;
-
 /// Sockets on the station's stack: DHCP, DNS, mDNS and the cast's stream.
 const SOCKETS: usize = 4;
 
@@ -59,8 +56,6 @@ async fn main(spawner: Spawner) {
     static KNOB: StaticCell<esp_rtos::embassy::InterruptExecutor<2>> = StaticCell::new();
     let knob_spawner = KNOB.init(esp_rtos::embassy::InterruptExecutor::new(peripherals.FROM_CPU_INTR2)).start(esp_hal::interrupt::Priority::Priority3);
     knob_spawner.spawn(knob::watch(peripherals.GPIO47, peripherals.GPIO48, peripherals.GPIO49, stream).expect("knob"));
-    // The screens on the second core: decoding a cover and drawing take longer than the audio
-    // output holds.
     let screen_pins = screen::Pins {
         spi: peripherals.SPI2,
         dma: peripherals.DMA_AXI_CH0,
@@ -70,15 +65,24 @@ async fn main(spawner: Spawner) {
         cs: peripherals.GPIO23,
         rst: peripherals.GPIO24,
     };
-    let (i2c1, oled_sda, oled_scl) = (peripherals.I2C1, peripherals.GPIO43, peripherals.GPIO44);
-    static SCREENS: StaticCell<esp_hal::system::Stack<SCREENS_STACK>> = StaticCell::new();
-    esp_rtos::start_second_core(peripherals.CPU_CTRL, SCREENS.init(esp_hal::system::Stack::new()), move || {
-        static EXECUTOR: StaticCell<esp_rtos::embassy::Executor> = StaticCell::new();
-        EXECUTOR.init(esp_rtos::embassy::Executor::new()).run(|spawner| {
-            spawner.spawn(oled::run(i2c1, oled_sda, oled_scl, stream).expect("oled"));
-            spawner.spawn(screen::run(screen_pins, stream).expect("screen"));
-        });
-    });
+    let oled_pins = oled::Pins { i2c: peripherals.I2C1, sda: peripherals.GPIO43, scl: peripherals.GPIO44 };
+    // On the second core: decoding a cover and drawing take longer than the audio output holds.
+    #[cfg(not(feature = "sim"))]
+    {
+        static CORE1_STACK: StaticCell<esp_hal::system::Stack<{ 32 * 1024 }>> = StaticCell::new();
+        static CORE1: StaticCell<esp_rtos::embassy::Executor> = StaticCell::new();
+        let stack = CORE1_STACK.init(esp_hal::system::Stack::new());
+        esp_rtos::start_second_core(peripherals.CPU_CTRL, stack, move || CORE1.init(esp_rtos::embassy::Executor::new()).run(|core1| {
+            core1.spawn(oled(oled_pins, stream).expect("oled"));
+            core1.spawn(screen(screen_pins, stream).expect("screen"));
+        }));
+    }
+    // In the simulator on this core: esp-emu's second ESP32-S31 core loses wake-ups (sim/README.md).
+    #[cfg(feature = "sim")]
+    {
+        spawner.spawn(oled(oled_pins, stream).expect("oled"));
+        spawner.spawn(screen(screen_pins, stream).expect("screen"));
+    }
 
     let output = codec::Output::new(codec::Pins {
         i2s: peripherals.I2S0,
@@ -136,4 +140,14 @@ async fn setting_up(signal: &'static esp_hal_wifimanager::ProvisioningSignal, se
         }
     });
     stream.changed();
+}
+
+#[embassy_executor::task]
+async fn oled(pins: oled::Pins, stream: &'static stream::Stream) {
+    oled::run(pins, stream).await;
+}
+
+#[embassy_executor::task]
+async fn screen(pins: screen::Pins, stream: &'static stream::Stream) {
+    screen::run(pins, stream).await;
 }

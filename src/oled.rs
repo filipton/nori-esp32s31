@@ -44,10 +44,15 @@ const PROGRESS_MS: u64 = 500;
 const TOP: (&MonoFont, i32, Rectangle) = (&FONT_7X13, 2, Rectangle::new(Point::new(0, 0), Size::new(128, 17)));
 const BOTTOM: (&MonoFont, i32, Rectangle) = (&FONT_6X10, 20, Rectangle::new(Point::new(0, 17), Size::new(128, 15)));
 
-#[embassy_executor::task]
-pub async fn run(i2c: I2C1<'static>, sda: GPIO43<'static>, scl: GPIO44<'static>, stream: &'static Stream) {
-    let i2c = match I2c::new(i2c, Config::default().with_frequency(Rate::from_khz(400))) {
-        Ok(i2c) => i2c.with_sda(sda).with_scl(scl).into_async(),
+pub struct Pins {
+    pub i2c: I2C1<'static>,
+    pub sda: GPIO43<'static>,
+    pub scl: GPIO44<'static>,
+}
+
+pub async fn run(p: Pins, stream: &'static Stream) {
+    let i2c = match I2c::new(p.i2c, Config::default().with_frequency(Rate::from_khz(400))) {
+        Ok(i2c) => i2c.with_sda(p.sda).with_scl(p.scl).into_async(),
         Err(e) => {
             log::error!("oled: i2c: {e:?}; the OLED stays off");
             return;
