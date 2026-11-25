@@ -1,0 +1,62 @@
+diff -ruN a/esp-hal/src/i2c/master/low_level/mod.rs b/esp-hal/src/i2c/master/low_level/mod.rs
+--- a/esp-hal/src/i2c/master/low_level/mod.rs
++++ b/esp-hal/src/i2c/master/low_level/mod.rs
+@@ -139,6 +139,13 @@
+ 
+ #[ram]
+ pub(super) fn async_handler(info: &Info, state: &State) {
++    // esp-emu calls every handler of an interrupt level: with nothing raised here, the
++    // transaction is still running and must keep its interrupts.
++    let regs = info.regs();
++    if regs.int_raw().read().bits() & regs.int_ena().read().bits() == 0 {
++        return;
++    }
++
+     // Disable all interrupts. The I2C Future will check events based on the
+     // interrupt status bits.
+     info.regs().int_ena().write(|w| unsafe { w.bits(0) });
+diff -ruN a/esp-hal/src/interrupt/riscv.rs b/esp-hal/src/interrupt/riscv.rs
+--- a/esp-hal/src/interrupt/riscv.rs
++++ b/esp-hal/src/interrupt/riscv.rs
+@@ -655,11 +655,20 @@
+     #[unsafe(no_mangle)]
+     #[crate::ram]
+     unsafe fn handle_interrupts(cpu_intr: CpuInterrupt) {
+-        let status = InterruptStatus::current();
++        let mut status = InterruptStatus::current();
++        // esp-emu never shows a source in the status registers: every handler mapped here is
++        // called, and each looks at its own peripheral.
++        let unknown = status.iterator().next().is_none();
++        if unknown {
++            status.status = core::array::from_fn(|word| Interrupt::MASK.get(word).copied().unwrap_or(0));
++        }
+ 
+         // this has no effect on level interrupts, but the interrupt may be an edge one
+-        // so we clear it anyway
+-        cpu_intr.clear();
++        // so we clear it anyway. On esp-emu the line can be raised before its peripheral shows
++        // why: it stays raised, so the handlers look again.
++        if !unknown {
++            cpu_intr.clear();
++        }
+ 
+         cfg_select! {
+             interrupt_controller = "clic" => {
+diff -ruN a/esp-hal/src/interrupt/software.rs b/esp-hal/src/interrupt/software.rs
+--- a/esp-hal/src/interrupt/software.rs
++++ b/esp-hal/src/interrupt/software.rs
+@@ -110,8 +110,12 @@
+             _ => {
+                 crate::interrupt::free(|| {
+                     reg.write(|w| w.cpu_intr().set_bit());
+-                    // Wait for the interrupt to actually take effect.
+-                    while !self.is_pending() {}
++                    // Wait for the interrupt to actually take effect. esp-emu never shows it
++                    // pending, so the wait is bounded there.
++                    let mut spins = 0u32;
++                    while !self.is_pending() && spins < 1000 {
++                        spins += 1;
++                    }
+                 });
+             }
+         }

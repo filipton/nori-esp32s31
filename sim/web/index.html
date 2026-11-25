@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nori speaker sim</title>
+<style>
+  :root {
+    --bg: #111214; --panel: #1b1d21; --line: #2a2d33; --text: #d8dade; --muted: #8a8f98;
+    --accent: #e8743b; --oled: #9fd8ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 18px; font-weight: 600; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  h1 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .board { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 22px; justify-items: center; }
+  .round { width: min(300px, 70vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #050506, 0 0 0 11px var(--line); }
+  .round canvas, .oled canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .oled { width: min(384px, 100%); aspect-ratio: 4; background: #000; border: 6px solid #050506; border-radius: 4px; }
+  .controls { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .knob { width: 92px; height: 92px; border-radius: 50%; border: 0; cursor: grab; touch-action: none;
+    background: radial-gradient(circle at 35% 30%, #4a4e57, #23252a 70%); box-shadow: 0 4px 12px #0008, inset 0 0 0 2px #0006; position: relative; }
+  .knob::after { content: ""; position: absolute; left: 50%; top: 8px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--accent); }
+  .knob.pressed { transform: scale(0.96); }
+  .knob-wrap { display: grid; gap: 8px; justify-items: center; }
+  .turns { display: flex; gap: 8px; }
+  button.small { background: var(--line); color: var(--text); border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.small:hover { background: #363a42; }
+  button.boot { border-radius: 8px; padding: 14px 18px; }
+  button.on { background: var(--accent); color: #111; }
+  .hint { color: var(--muted); font-size: 12px; text-align: center; }
+  .side { display: grid; gap: 12px; grid-template-rows: auto 1fr; min-height: 0; }
+  .status { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); }
+  .status b { color: var(--text); font-weight: 500; }
+  pre { margin: 0; background: #0b0c0d; border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: auto; height: min(70vh, 640px); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>nori speaker <small>ESP32-S31 in esp-emu</small></h1>
+
+  <section class="board" aria-label="The board">
+    <div class="round"><canvas id="screen" width="240" height="240"></canvas></div>
+    <div class="oled"><canvas id="oled" width="128" height="32"></canvas></div>
+    <div class="controls">
+      <div class="knob-wrap">
+        <button class="knob" id="knob" aria-label="Knob: scroll or drag to turn, click to press"></button>
+        <div class="turns">
+          <button class="small" id="left" aria-label="Turn left">⟲</button>
+          <button class="small" id="press" aria-label="Hold the knob pressed">press</button>
+          <button class="small" id="right" aria-label="Turn right">⟳</button>
+        </div>
+      </div>
+      <button class="small boot" id="boot">BOOT</button>
+      <button class="small" id="sound">Sound off</button>
+    </div>
+    <p class="hint">Scroll or drag the knob to turn it, click it to press. Hold “press” (or space)
+      and turn to skip. Keys: ← → turn, B holds BOOT.</p>
+  </section>
+
+  <section class="side">
+    <div class="status">
+      <span>link <b id="link">connecting</b></span>
+      <span>emulated <b id="clock">0.0 s</b></span>
+    </div>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const screen = $("screen").getContext("2d");
+const oled = $("oled").getContext("2d");
+const log = $("log");
+let socket;
+
+// Round screen: rows of RGB565.
+function drawScreen(view) {
+  const [x, y, w, h] = [1, 3, 5, 7].map((at) => view.getUint16(at, true));
+  const image = screen.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const p = view.getUint16(9 + 2 * i, true);
+    image.data.set([(p >> 11) * 255 / 31, ((p >> 5) & 63) * 255 / 63, (p & 31) * 255 / 31, 255], 4 * i);
+  }
+  screen.putImageData(image, x, y);
+}
+
+// OLED: 4 pages of 128 bytes, each byte 8 pixels down.
+function drawOled(bytes) {
+  const [on, inverted] = [bytes[1], bytes[2]];
+  const image = oled.createImageData(128, 32);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 128; x++) {
+      const lit = on && (((bytes[3 + (y >> 3) * 128 + x] >> (y & 7)) & 1) ^ inverted);
+      image.data.set(lit ? [159, 216, 255, 255] : [0, 0, 0, 255], 4 * (y * 128 + x));
+    }
+  }
+  oled.putImageData(image, 0, 0);
+}
+
+// Sound: queued back to back. Off until clicked, as browsers ask.
+let audio = null, playAt = 0;
+function play(view) {
+  if (!audio) return;
+  const rate = view.getUint32(1, true);
+  const frames = (view.byteLength - 5) / 4;
+  if (frames <= 0) return;
+  const buffer = audio.createBuffer(2, frames, rate);
+  const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  for (let i = 0; i < frames; i++) {
+    left[i] = view.getInt16(5 + 4 * i, true) / 32768;
+    right[i] = view.getInt16(7 + 4 * i, true) / 32768;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  playAt = Math.max(playAt, audio.currentTime + 0.05);
+  source.start(playAt);
+  playAt += buffer.duration;
+}
+$("sound").onclick = () => {
+  if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); playAt = 0; }
+  $("sound").textContent = audio ? "Sound on" : "Sound off";
+  $("sound").classList.toggle("on", !!audio);
+};
+
+function addLog(line) {
+  const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  log.append(line + "\n");
+  while (log.childNodes.length > 2000) log.firstChild.remove();
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+
+function connect() {
+  socket = new WebSocket(`ws://${location.host}/ws`);
+  socket.binaryType = "arraybuffer";
+  socket.onopen = () => { $("link").textContent = "up"; };
+  socket.onclose = () => { $("link").textContent = "down, retrying"; setTimeout(connect, 1000); };
+  socket.onmessage = ({ data }) => {
+    if (typeof data === "string") {
+      const message = JSON.parse(data);
+      if ("log" in message) addLog(message.log);
+      if ("clock" in message) $("clock").textContent = (message.clock / 1000).toFixed(1) + " s";
+      return;
+    }
+    const view = new DataView(data);
+    const kind = String.fromCharCode(view.getUint8(0));
+    if (kind === "S") drawScreen(view);
+    else if (kind === "O") drawOled(new Uint8Array(data));
+    else if (kind === "A") play(view);
+  };
+}
+
+const send = (command) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(command));
+const turn = (clockwise) => send({ turn: { clockwise } });
+const knob = (pressed) => { $("knob").classList.toggle("pressed", pressed); send({ knob: { pressed } }); };
+const boot = (pressed) => { $("boot").classList.toggle("on", pressed); send({ boot: { pressed } }); };
+
+// The knob: the wheel turns it a detent at a time, a drag every 20° of the pointer around it,
+// a click without turning presses it.
+const knobEl = $("knob");
+knobEl.addEventListener("wheel", (e) => { e.preventDefault(); turn(e.deltaY < 0); }, { passive: false });
+let drag = null;
+const angle = (e) => {
+  const r = knobEl.getBoundingClientRect();
+  return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI;
+};
+knobEl.addEventListener("pointerdown", (e) => { knobEl.setPointerCapture(e.pointerId); drag = { at: angle(e), turned: false }; });
+knobEl.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  let delta = angle(e) - drag.at;
+  if (delta > 180) delta -= 360;
+  if (delta < -180) delta += 360;
+  if (Math.abs(delta) >= 20) { turn(delta > 0); drag = { at: angle(e), turned: true }; }
+});
+knobEl.addEventListener("pointerup", () => {
+  if (drag && !drag.turned) { knob(true); setTimeout(() => knob(false), 120); }
+  drag = null;
+});
+knobEl.addEventListener("pointercancel", () => { drag = null; });
+$("left").onclick = () => turn(false);
+$("right").onclick = () => turn(true);
+$("press").addEventListener("pointerdown", () => knob(true));
+$("press").addEventListener("pointerup", () => knob(false));
+$("press").addEventListener("pointerleave", (e) => e.buttons && knob(false));
+$("boot").addEventListener("pointerdown", () => boot(true));
+$("boot").addEventListener("pointerup", () => boot(false));
+$("boot").addEventListener("pointerleave", (e) => e.buttons && boot(false));
+
+const held = new Set();
+addEventListener("keydown", (e) => {
+  if (e.repeat && e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); turn(e.key === "ArrowRight"); }
+  else if (e.key === " " && !held.has(" ")) { e.preventDefault(); held.add(" "); knob(true); }
+  else if (e.key.toLowerCase() === "b" && !held.has("b")) { held.add("b"); boot(true); }
+});
+addEventListener("keyup", (e) => {
+  if (e.key === " " && held.delete(" ")) knob(false);
+  if (e.key.toLowerCase() === "b" && held.delete("b")) boot(false);
+});
+
+connect();
+</script>
+</body>
+</html>

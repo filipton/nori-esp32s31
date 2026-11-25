@@ -19,7 +19,7 @@ On first boot it opens an access point, `nori-<mac>`, and a BLE setup. Give it y
 {"name":"NoriHW"}
 ```
 
-Then cast to it with the `speaker` plugin from [nori-plugins](https://github.com/norifm/nori-plugins).
+Then cast to it with the `speaker` plugin from [nori-dev-plugins](https://github.com/norifm/nori-dev-plugins).
 
 ## Wiring
 
@@ -31,6 +31,14 @@ Then cast to it with the `speaker` plugin from [nori-plugins](https://github.com
 
 The knob is the volume; press for play-pause, hold and turn to skip, turn while paused to seek.
 BOOT is play-pause, held for next.
+
+## Without a board
+
+```sh
+cargo sim   # the firmware in esp-emu, its screens and knob on http://127.0.0.1:8031
+```
+
+See [sim/README.md](sim/README.md).
 
 ## Checks
 
