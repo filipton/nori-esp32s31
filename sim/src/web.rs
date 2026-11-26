@@ -34,7 +34,10 @@ enum Command {
 
 pub async fn serve(addr: SocketAddr, hub: Arc<Hub>, inputs: mpsc::Sender<Input>) -> Result<()> {
     let app = Router::new()
-        .route("/", get(|| async { Html(include_str!("../web/index.html")) }))
+        .route(
+            "/",
+            get(|| async { Html(include_str!("../web/index.html")) }),
+        )
         .route("/ws", get(socket))
         .with_state(Shared { hub, inputs });
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -67,8 +70,12 @@ async fn page(socket: WebSocket, shared: Shared) {
     };
     let incoming = async move {
         while let Some(Ok(message)) = from_page.next().await {
-            let Message::Text(text) = message else { continue };
-            let Ok(command) = serde_json::from_str::<Command>(&text) else { continue };
+            let Message::Text(text) = message else {
+                continue;
+            };
+            let Ok(command) = serde_json::from_str::<Command>(&text) else {
+                continue;
+            };
             let input = match command {
                 Command::Turn { clockwise } => Input::Turn(clockwise),
                 Command::Knob { pressed } => Input::Knob(pressed),

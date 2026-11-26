@@ -20,7 +20,11 @@ pub struct Covers {
 impl Covers {
     pub fn new() -> Covers {
         // Larger than the internal heap, so it is allocated in PSRAM.
-        Covers { bytes: vec![0; COVERS * COVER_BYTES], slots: [None; COVERS], next: 0 }
+        Covers {
+            bytes: vec![0; COVERS * COVER_BYTES],
+            slots: [None; COVERS],
+            next: 0,
+        }
     }
 
     /// Keeps `jpeg` under `id`; false if it is too big to.
@@ -35,7 +39,10 @@ impl Covers {
     }
 
     pub fn get(&self, id: u32) -> Option<&[u8]> {
-        let slot = self.slots.iter().position(|s| s.is_some_and(|(held, _)| held == id))?;
+        let slot = self
+            .slots
+            .iter()
+            .position(|s| s.is_some_and(|(held, _)| held == id))?;
         let (_, len) = self.slots[slot]?;
         Some(&self.bytes[slot * COVER_BYTES..][..len])
     }

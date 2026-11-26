@@ -33,7 +33,17 @@ pub struct Gc9a01 {
 
 impl Gc9a01 {
     pub fn new() -> Gc9a01 {
-        Gc9a01 { pixels: vec![0; SIZE * SIZE], command: 0, args: Vec::new(), columns: (0, SIZE - 1), rows: (0, SIZE - 1), x: 0, y: 0, half: None, drawn: None }
+        Gc9a01 {
+            pixels: vec![0; SIZE * SIZE],
+            command: 0,
+            args: Vec::new(),
+            columns: (0, SIZE - 1),
+            rows: (0, SIZE - 1),
+            x: 0,
+            y: 0,
+            half: None,
+            drawn: None,
+        }
     }
 
     /// Takes the bytes of one transfer, sent with D/C at `data`; the rows it drew, if any.
@@ -53,9 +63,16 @@ impl Gc9a01 {
             CASET | RASET => {
                 self.args.extend_from_slice(bytes);
                 if let [a, b, c, d] = self.args[..] {
-                    let range = (u16::from_be_bytes([a, b]) as usize, u16::from_be_bytes([c, d]) as usize);
+                    let range = (
+                        u16::from_be_bytes([a, b]) as usize,
+                        u16::from_be_bytes([c, d]) as usize,
+                    );
                     let range = (range.0.min(SIZE - 1), range.1.min(SIZE - 1));
-                    if self.command == CASET { self.columns = range } else { self.rows = range }
+                    if self.command == CASET {
+                        self.columns = range
+                    } else {
+                        self.rows = range
+                    }
                 }
                 None
             }
@@ -81,7 +98,12 @@ impl Gc9a01 {
         }
         self.half = rest.first().copied();
         let last = self.drawn?;
-        Some(Rows { x0: self.columns.0, x1: self.columns.1, y0: first, y1: last })
+        Some(Rows {
+            x0: self.columns.0,
+            x1: self.columns.1,
+            y0: first,
+            y1: last,
+        })
     }
 
     fn put(&mut self, pixel: u16) {
@@ -115,7 +137,15 @@ mod tests {
         let mut lcd = Gc9a01::new();
         window(&mut lcd, (10, 12), (5, 6));
         let rows = lcd.transfer(&[0x12, 0x34, 0xAB, 0xCD, 0, 1, 0, 2], true);
-        assert_eq!(rows, Some(Rows { x0: 10, x1: 12, y0: 5, y1: 6 }));
+        assert_eq!(
+            rows,
+            Some(Rows {
+                x0: 10,
+                x1: 12,
+                y0: 5,
+                y1: 6
+            })
+        );
         assert_eq!(lcd.pixels[5 * SIZE + 10], 0x1234);
         assert_eq!(lcd.pixels[5 * SIZE + 11], 0xABCD);
         assert_eq!(lcd.pixels[6 * SIZE + 10], 2);

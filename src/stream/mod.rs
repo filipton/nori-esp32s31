@@ -17,8 +17,8 @@ use nori_sink_protocol::{Button, Codec, Device, Format};
 
 pub use covers::Covers;
 pub use markers::{Now, decode_format, decode_now, encode_format, encode_now};
-pub use ring::{Kind, Record};
 use ring::{DEPTH, HEAD, Ring};
+pub use ring::{Kind, Record};
 
 /// What the host may fill: the ring less its records' heads and the end a record does not fit in.
 pub const BUFFER_BYTES: u32 = (DEPTH - 256 * 1024) as u32;
@@ -77,12 +77,14 @@ pub struct Shown {
 impl Shown {
     /// Where in it it is, ms.
     pub fn place_ms(&self, played: u64) -> u32 {
-        (self.at_ms as u64 + played.saturating_sub(self.from) * 1000 / self.rate.max(1) as u64).min(u32::MAX as u64) as u32
+        (self.at_ms as u64 + played.saturating_sub(self.from) * 1000 / self.rate.max(1) as u64)
+            .min(u32::MAX as u64) as u32
     }
 
     /// How far through it is, 0 to 1.
     pub fn progress(&self, played: u64) -> Option<f32> {
-        (self.duration_ms > 0).then(|| (self.place_ms(played) as f32 / self.duration_ms as f32).min(1.0))
+        (self.duration_ms > 0)
+            .then(|| (self.place_ms(played) as f32 / self.duration_ms as f32).min(1.0))
     }
 }
 
@@ -102,7 +104,8 @@ impl State {
 
     /// Bytes per frame of the PCM coming in.
     pub fn incoming_frame_bytes(&self) -> usize {
-        self.incoming.map_or(4, |f| f.channels as usize * f.bits as usize / 8)
+        self.incoming
+            .map_or(4, |f| f.channels as usize * f.bits as usize / 8)
     }
 
     pub fn first(&self) -> Option<(usize, Record)> {
@@ -147,7 +150,11 @@ impl State {
     }
 
     pub fn status(&self) -> Device {
-        Device::Status { played: self.played, held: self.held().min(u32::MAX as u64) as u32, delay_us: self.delay_us }
+        Device::Status {
+            played: self.played,
+            held: self.held().min(u32::MAX as u64) as u32,
+            delay_us: self.delay_us,
+        }
     }
 
     /// Drops what is held past stream frame `keep`, or everything not played.
@@ -331,7 +338,13 @@ impl Stream {
     async fn put(&self, kind: Kind, frames: u32, payload: &[u8]) {
         loop {
             let done = self.with(|s| {
-                let mut r = Record { kind, len: payload.len() as u32, frames, skip: 0, start: s.next };
+                let mut r = Record {
+                    kind,
+                    len: payload.len() as u32,
+                    frames,
+                    skip: 0,
+                    start: s.next,
+                };
                 let mut body = payload;
                 if kind.is_audio() && r.start < s.drop_to {
                     let skip = (s.drop_to - r.start).min(frames as u64) as u32;

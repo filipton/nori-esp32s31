@@ -67,7 +67,12 @@ pub async fn run(p: Pins, stream: &'static Stream) {
                 (true, Some(now)) => now.cover.map_or(Showing::Logo, Showing::Cover),
                 _ => Showing::Logo,
             };
-            (want, s.cast, s.volume, s.cast && s.now.is_some() && s.paused)
+            (
+                want,
+                s.cast,
+                s.volume,
+                s.cast && s.now.is_some() && s.paused,
+            )
         });
 
         if showing != Some(want) {
@@ -83,10 +88,18 @@ pub async fn run(p: Pins, stream: &'static Stream) {
         }
 
         // The picture eases to its size: smaller while paused (not straight after a new one opens).
-        let goal = if paused && Instant::now() >= pause_after { PAUSED_SCALE } else { 1.0 };
+        let goal = if paused && Instant::now() >= pause_after {
+            PAUSED_SCALE
+        } else {
+            1.0
+        };
         let ms = scaled_at.elapsed().as_millis().min(100) as f32;
         scaled_at = Instant::now();
-        scale = if (goal - scale).abs() < 0.002 { goal } else { goal + (scale - goal) * libm::expf(-ms / SCALE_MS) };
+        scale = if (goal - scale).abs() < 0.002 {
+            goal
+        } else {
+            goal + (scale - goal) * libm::expf(-ms / SCALE_MS)
+        };
 
         // A change of the volume during a cast (from the knob or from nori) shows the ring.
         if cast && volume_seen.is_some_and(|seen| seen != volume) {

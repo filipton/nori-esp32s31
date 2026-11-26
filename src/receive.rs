@@ -51,7 +51,14 @@ pub async fn serve(stack: Stack<'static>, stream: &'static Stream) {
         let mut hello = false;
         let mut told_volume = false;
         'connection: loop {
-            match select4(socket.read(&mut chunk), stream.tell.wait(), stream.presses.receive(), select(stream.knob_volume.wait(), stream.seek.wait())).await {
+            match select4(
+                socket.read(&mut chunk),
+                stream.tell.wait(),
+                stream.presses.receive(),
+                select(stream.knob_volume.wait(), stream.seek.wait()),
+            )
+            .await
+            {
                 Either4::First(Ok(0) | Err(_)) => break,
                 Either4::First(Ok(n)) => {
                     frames.push(&chunk[..n]);
@@ -67,7 +74,15 @@ pub async fn serve(stack: Stack<'static>, stream: &'static Stream) {
                             log::warn!("a frame before Hello");
                             break 'connection;
                         }
-                        handle(stream, frame, &mut codec, &mut hello, &mut told_volume, &mut out).await;
+                        handle(
+                            stream,
+                            frame,
+                            &mut codec,
+                            &mut hello,
+                            &mut told_volume,
+                            &mut out,
+                        )
+                        .await;
                     }
                 }
                 Either4::Second(()) => {}
@@ -109,7 +124,14 @@ pub async fn serve(stack: Stack<'static>, stream: &'static Stream) {
 }
 
 /// Takes one frame from the host, putting what it answers in `out`.
-async fn handle(stream: &Stream, frame: Host<'_>, codec: &mut Codec, hello: &mut bool, told_volume: &mut bool, out: &mut Vec<u8>) {
+async fn handle(
+    stream: &Stream,
+    frame: Host<'_>,
+    codec: &mut Codec,
+    hello: &mut bool,
+    told_volume: &mut bool,
+    out: &mut Vec<u8>,
+) {
     match frame {
         Host::Hello { version } => {
             log::info!("nori's protocol {version}");
@@ -128,13 +150,20 @@ async fn handle(stream: &Stream, frame: Host<'_>, codec: &mut Codec, hello: &mut
             // nori sends the volume keys here once it knows a volume, which it hears only while
             // the cast runs: the plugin starts that after `Hello`, and audio comes after it.
             if !core::mem::replace(told_volume, true) {
-                Device::Volume { gain: stream.with(|s| s.volume) }.encode(out);
+                Device::Volume {
+                    gain: stream.with(|s| s.volume),
+                }
+                .encode(out);
             }
-            stream.put_marker(Kind::Format, &stream::encode_format(&f)).await;
+            stream
+                .put_marker(Kind::Format, &stream::encode_format(&f))
+                .await;
         }
         Host::Audio(samples) => {
             let frame = stream.with(|s| s.incoming_frame_bytes());
-            stream.put_audio(Kind::Pcm, (samples.len() / frame.max(1)) as u32, samples).await;
+            stream
+                .put_audio(Kind::Pcm, (samples.len() / frame.max(1)) as u32, samples)
+                .await;
         }
         Host::Encoded(packet) => {
             let frames = match codec {
@@ -148,7 +177,10 @@ async fn handle(stream: &Stream, frame: Host<'_>, codec: &mut Codec, hello: &mut
         }
         Host::Gain { db } => stream.put_marker(Kind::Gain, &db.to_le_bytes()).await,
         Host::Flush { seq, keep } => {
-            log::info!("flush {seq} (keep {keep:?}) at {} ms", embassy_time::Instant::now().as_millis());
+            log::info!(
+                "flush {seq} (keep {keep:?}) at {} ms",
+                embassy_time::Instant::now().as_millis()
+            );
             stream.flush(keep);
             let played = stream.with(|s| s.played);
             Device::Flushed { seq, played }.encode(out);
@@ -161,7 +193,11 @@ async fn handle(stream: &Stream, frame: Host<'_>, codec: &mut Codec, hello: &mut
             stream.with(|s| s.status()).encode(out);
         }
         Host::Ramp { target, ms } => {
-            log::info!("fade to {:.0} % over {ms} ms at {} ms", target * 100.0, embassy_time::Instant::now().as_millis());
+            log::info!(
+                "fade to {:.0} % over {ms} ms at {} ms",
+                target * 100.0,
+                embassy_time::Instant::now().as_millis()
+            );
             stream.with(|s| s.ramp = Some((target.clamp(0.0, 1.0), ms)));
         }
         Host::Volume { gain } => {
@@ -177,8 +213,24 @@ async fn handle(stream: &Stream, frame: Host<'_>, codec: &mut Codec, hello: &mut
                 log::warn!("cover {id}: {} bytes is too big to keep", jpeg.len());
             }
         }
-        Host::Now { id, title, artist, album, duration_ms, cover, at_ms } => {
-            let now = stream::encode_now(&stream::Now { id, title, artist, album, duration_ms, cover, at_ms });
+        Host::Now {
+            id,
+            title,
+            artist,
+            album,
+            duration_ms,
+            cover,
+            at_ms,
+        } => {
+            let now = stream::encode_now(&stream::Now {
+                id,
+                title,
+                artist,
+                album,
+                duration_ms,
+                cover,
+                at_ms,
+            });
             stream.put_marker(Kind::Now, &now).await;
         }
     }

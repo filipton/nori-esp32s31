@@ -15,7 +15,10 @@ struct Setup {
 
 /// The name from the setup's `data`, else [`DEFAULT_NAME`].
 pub fn name(data: Option<&str>) -> &'static str {
-    let name = data.and_then(|d| serde_json::from_str::<Setup>(d).ok()).map(|s| s.name).filter(|n| !n.is_empty());
+    let name = data
+        .and_then(|d| serde_json::from_str::<Setup>(d).ok())
+        .map(|s| s.name)
+        .filter(|n| !n.is_empty());
     if name.is_none() {
         log::info!("no name in the setup's data ({EXAMPLE}); using \"{DEFAULT_NAME}\"");
     }

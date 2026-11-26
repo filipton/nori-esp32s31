@@ -39,7 +39,9 @@ struct Args {
 async fn main() -> Result<()> {
     let args = Args::parse();
     // The firmware's directory: this crate is in `sim/`.
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").canonicalize()?;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .canonicalize()?;
     let elf = firmware::build(&root)?;
     let image = firmware::image(&root, &elf, &args.name)?;
 

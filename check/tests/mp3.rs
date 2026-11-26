@@ -8,7 +8,9 @@ use nori_esp32s31_check::mp3::{self, Mp3};
 
 /// The bytes of the MPEG frame at the start of `p`.
 fn frame_len(p: &[u8]) -> usize {
-    const KBPS: [u32; 16] = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+    const KBPS: [u32; 16] = [
+        0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0,
+    ];
     let kbps = KBPS[(p[2] >> 4) as usize];
     let rate = [44_100, 48_000, 32_000][((p[2] >> 2) & 3) as usize];
     (144_000 * kbps / rate) as usize + ((p[2] >> 1) & 1) as usize
@@ -17,7 +19,17 @@ fn frame_len(p: &[u8]) -> usize {
 fn encode(channels: u32) -> Vec<u8> {
     let path = std::env::temp_dir().join(format!("nori-mp3-{}-{channels}.mp3", std::process::id()));
     let status = Command::new("ffmpeg")
-        .args(["-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-ar", "44100"])
+        .args([
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=3",
+            "-ar",
+            "44100",
+        ])
         .arg("-ac")
         .arg(channels.to_string())
         .args(["-b:a", "192k", "-write_xing", "0", "-id3v2_version", "0"])
@@ -42,7 +54,8 @@ fn frames_decode_one_by_one_as_the_whole_file_does() {
             let (n, result) = decoder.decode(rest, &mut pcm);
             rest = &rest[n..];
             if let Ok(info) = result {
-                for f in pcm[..info.samples_produced * channels as usize].chunks(channels as usize) {
+                for f in pcm[..info.samples_produced * channels as usize].chunks(channels as usize)
+                {
                     whole.extend_from_slice(&[f[0], f[channels as usize - 1]]);
                 }
             }
@@ -60,7 +73,12 @@ fn frames_decode_one_by_one_as_the_whole_file_does() {
             at += p.len();
         }
         // The whole file's decoder holds its last frame back until it sees another.
-        assert!(got.len() >= whole.len() && whole.len() > 100_000, "{channels}: {} against {}", got.len(), whole.len());
+        assert!(
+            got.len() >= whole.len() && whole.len() > 100_000,
+            "{channels}: {} against {}",
+            got.len(),
+            whole.len()
+        );
         assert_eq!(got[..whole.len()], whole[..], "{channels} channels");
     }
 }

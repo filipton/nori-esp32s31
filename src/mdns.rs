@@ -4,11 +4,11 @@
 use alloc::format;
 use core::net::{Ipv4Addr, Ipv6Addr};
 
+use edge_mdns::HostAnswersMdnsHandler;
 use edge_mdns::buf::VecBufAccess;
 use edge_mdns::domain::base::Ttl;
 use edge_mdns::host::{Host, Service, ServiceAnswers};
 use edge_mdns::io::{self, DEFAULT_SOCKET};
-use edge_mdns::HostAnswersMdnsHandler;
 use edge_nal::UdpSplit;
 use edge_nal_embassy::{Udp, UdpBuffers};
 use embassy_net::Stack;
@@ -20,18 +20,29 @@ const SERVICE: &str = "_nori-speaker";
 
 #[embassy_executor::task]
 pub async fn announce(stack: Stack<'static>, id: alloc::string::String, name: &'static str) {
-    let Some(config) = stack.config_v4() else { return };
+    let Some(config) = stack.config_v4() else {
+        return;
+    };
     let buffers = UdpBuffers::<1, 1500, 1500, 2>::new();
     let udp = Udp::new(stack, &buffers);
-    let (recv_buf, send_buf) = (VecBufAccess::<NoopRawMutex, 1500>::new(), VecBufAccess::<NoopRawMutex, 1500>::new());
-    let Ok(mut socket) = io::bind(&udp, DEFAULT_SOCKET, Some(Ipv4Addr::UNSPECIFIED), None).await else {
+    let (recv_buf, send_buf) = (
+        VecBufAccess::<NoopRawMutex, 1500>::new(),
+        VecBufAccess::<NoopRawMutex, 1500>::new(),
+    );
+    let Ok(mut socket) = io::bind(&udp, DEFAULT_SOCKET, Some(Ipv4Addr::UNSPECIFIED), None).await
+    else {
         log::error!("mdns: no socket");
         return;
     };
     let (recv, send) = socket.split();
 
     let hostname = format!("nori-{id}");
-    let host = Host { hostname: &hostname, ipv4: config.address.address(), ipv6: Ipv6Addr::UNSPECIFIED, ttl: Ttl::from_secs(120) };
+    let host = Host {
+        hostname: &hostname,
+        ipv4: config.address.address(),
+        ipv6: Ipv6Addr::UNSPECIFIED,
+        ttl: Ttl::from_secs(120),
+    };
     let txt = [("id", id.as_str()), ("name", name), ("kind", "speaker")];
     let service = Service {
         name: &hostname,
@@ -44,9 +55,23 @@ pub async fn announce(stack: Stack<'static>, id: alloc::string::String, name: &'
         txt_kvs: &txt,
     };
     let signal = Signal::<NoopRawMutex, ()>::new();
-    let mdns = io::Mdns::new(Some(Ipv4Addr::UNSPECIFIED), None, recv, send, &recv_buf, &send_buf, Random, &signal);
+    let mdns = io::Mdns::new(
+        Some(Ipv4Addr::UNSPECIFIED),
+        None,
+        recv,
+        send,
+        &recv_buf,
+        &send_buf,
+        Random,
+        &signal,
+    );
     log::info!("announcing {hostname} as {SERVICE}._tcp");
-    if let Err(e) = mdns.run(HostAnswersMdnsHandler::new(ServiceAnswers::new(&host, &service))).await {
+    if let Err(e) = mdns
+        .run(HostAnswersMdnsHandler::new(ServiceAnswers::new(
+            &host, &service,
+        )))
+        .await
+    {
         log::error!("mdns stopped: {e:?}");
     }
 }

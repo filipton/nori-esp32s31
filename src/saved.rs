@@ -22,7 +22,9 @@ pub async fn volume(nvs: &Nvs) -> Option<f32> {
 pub async fn keep(nvs: &'static Nvs, stream: &'static Stream) {
     loop {
         stream.volume_set.wait().await;
-        while let Either::First(()) = select(stream.volume_set.wait(), Timer::after_millis(SETTLE_MS)).await {}
+        while let Either::First(()) =
+            select(stream.volume_set.wait(), Timer::after_millis(SETTLE_MS)).await
+        {}
         let volume = stream.with(|s| s.volume);
         match nvs.set(&VOLUME, (volume * 1000.0) as u16).await {
             Ok(()) => log::info!("volume {:.0} % kept", volume * 100.0),

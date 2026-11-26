@@ -19,7 +19,16 @@ pub fn start(image: &Path, cosim_port: u16, hub: Arc<Hub>) -> Result<Child> {
         .args(["--chip", "esp32s31", "--firmware"])
         .arg(image)
         // esp-println writes to the USB-Serial/JTAG.
-        .args(["--console", "usb-jtag", "--net", "user,mdns-nat=yes", "--wifi-ssid", WIFI_SSID, "--wifi-password", WIFI_PASSWORD])
+        .args([
+            "--console",
+            "usb-jtag",
+            "--net",
+            "user,mdns-nat=yes",
+            "--wifi-ssid",
+            WIFI_SSID,
+            "--wifi-password",
+            WIFI_PASSWORD,
+        ])
         .args(["--cosim-tcp", &format!("127.0.0.1:{cosim_port}")])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

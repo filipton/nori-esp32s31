@@ -52,7 +52,13 @@ pub struct Look {
 
 impl Ring {
     pub fn new() -> Ring {
-        Ring { shown: 0.0, level: 0.0, target: 0.0, until: None, at: Instant::now() }
+        Ring {
+            shown: 0.0,
+            level: 0.0,
+            target: 0.0,
+            until: None,
+            at: Instant::now(),
+        }
     }
 
     /// The volume changed: it shows, and glides to it.
@@ -75,16 +81,27 @@ impl Ring {
         let goal = if self.until.is_some() { 1.0 } else { 0.0 };
         // In and away over GROW_MS, eased both ways (`look`).
         let by = ms / GROW_MS;
-        self.shown = if (goal - self.shown).abs() <= by { goal } else { self.shown + by * (goal - self.shown).signum() };
+        self.shown = if (goal - self.shown).abs() <= by {
+            goal
+        } else {
+            self.shown + by * (goal - self.shown).signum()
+        };
         // The level closes most of the way to the volume in GLIDE_MS.
         let left = libm::expf(-ms / GLIDE_MS * 3.0);
-        self.level = if (self.target - self.level).abs() < 0.003 { self.target } else { self.target + (self.level - self.target) * left };
+        self.level = if (self.target - self.level).abs() < 0.003 {
+            self.target
+        } else {
+            self.target + (self.level - self.target) * left
+        };
         self.shown != goal || self.level != self.target
     }
 
     pub fn look(&self) -> Look {
         let s = self.shown;
-        Look { width: WIDTH * s * s * (3.0 - 2.0 * s), level: self.level }
+        Look {
+            width: WIDTH * s * s * (3.0 - 2.0 * s),
+            level: self.level,
+        }
     }
 }
 
@@ -103,7 +120,11 @@ impl Polar {
         let c = SIZE as f32 / 2.0;
         let (dx, dy) = (x as f32 + 0.5 - c, y as f32 + 0.5 - c);
         let r = sqrt(dx * dx + dy * dy);
-        let along = if r >= BAND_INNER { libm::atan2f(dx, -dy).to_degrees() + SWEEP / 2.0 } else { 0.0 };
+        let along = if r >= BAND_INNER {
+            libm::atan2f(dx, -dy).to_degrees() + SWEEP / 2.0
+        } else {
+            0.0
+        };
         Polar { dx, dy, r, along }
     }
 }
@@ -117,10 +138,25 @@ pub struct Band {
 impl Band {
     pub fn new() -> Band {
         let mut rects = Vec::new();
-        block_rects(BAND_INNER, BAND_OUTER, |x0, x1, y0, y1| rects.push((x0, x1, y0, y1)));
-        let n = rects.iter().map(|(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0)).sum();
-        let mut polar = psram::vec(Polar { dx: 0.0, dy: 0.0, r: 0.0, along: 0.0 }, n);
-        let places = rects.iter().flat_map(|&(x0, x1, y0, y1)| (y0..y1).flat_map(move |y| (x0..x1).map(move |x| Polar::of(x, y))));
+        block_rects(BAND_INNER, BAND_OUTER, |x0, x1, y0, y1| {
+            rects.push((x0, x1, y0, y1))
+        });
+        let n = rects
+            .iter()
+            .map(|(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0))
+            .sum();
+        let mut polar = psram::vec(
+            Polar {
+                dx: 0.0,
+                dy: 0.0,
+                r: 0.0,
+                along: 0.0,
+            },
+            n,
+        );
+        let places = rects.iter().flat_map(|&(x0, x1, y0, y1)| {
+            (y0..y1).flat_map(move |y| (x0..x1).map(move |x| Polar::of(x, y)))
+        });
         for (p, place) in polar.iter_mut().zip(places) {
             *p = place;
         }
@@ -128,11 +164,19 @@ impl Band {
     }
 
     /// Sends the band: `front` with the ring over it.
-    pub async fn draw(&self, lcd: &mut Lcd, front: &[Rgb565], ring: Look) -> Result<(), esp_hal::spi::Error> {
+    pub async fn draw(
+        &self,
+        lcd: &mut Lcd,
+        front: &[Rgb565],
+        ring: Look,
+    ) -> Result<(), esp_hal::spi::Error> {
         let ends = Ends::of(ring);
         let mut polar = self.polar.iter();
         for &(x0, x1, y0, y1) in &self.rects {
-            lcd.rect(x0, x1, y0, y1, |x, y| compose(*polar.next().unwrap(), front[y * SIZE + x], ring, &ends)).await?;
+            lcd.rect(x0, x1, y0, y1, |x, y| {
+                compose(*polar.next().unwrap(), front[y * SIZE + x], ring, &ends)
+            })
+            .await?;
         }
         Ok(())
     }
@@ -158,7 +202,14 @@ impl Ends {
             (middle * libm::sinf(t), -middle * libm::cosf(t))
         };
         let level_along = ring.level * SWEEP;
-        Ends { half, middle, start: at(0.0), end: at(SWEEP), level: at(level_along), level_along }
+        Ends {
+            half,
+            middle,
+            start: at(0.0),
+            end: at(SWEEP),
+            level: at(level_along),
+            level_along,
+        }
     }
 }
 
@@ -188,8 +239,16 @@ pub fn compose(p: Polar, under: Rgb565, ring: Look, e: &Ends) -> Rgb565 {
     if track <= 0.0 {
         return under;
     }
-    let dark = Rgb565::new((under.r() / 4).max(5), (under.g() / 4).max(10), (under.b() / 4).max(5));
+    let dark = Rgb565::new(
+        (under.r() / 4).max(5),
+        (under.g() / 4).max(10),
+        (under.b() / 4).max(5),
+    );
     let fill = cover(e.level_along, e.level);
     let shown = mix(under, dark, track);
-    if fill > 0.0 { mix(shown, KAKI, fill) } else { shown }
+    if fill > 0.0 {
+        mix(shown, KAKI, fill)
+    } else {
+        shown
+    }
 }

@@ -44,12 +44,19 @@ pub fn build(root: &Path) -> Result<PathBuf> {
         .current_dir(root)
         .env("CARGO_TARGET_DIR", &dir)
         .args(["build", "--release", "--features", "sim", "--config"])
-        .arg(format!("resolver.lockfile-path={:?}", lockfile.display().to_string()));
+        .arg(format!(
+            "resolver.lockfile-path={:?}",
+            lockfile.display().to_string()
+        ));
     // With nothing to patch, esp-hal is built as the firmware has it.
     if !PATCH.trim().is_empty() {
         let patched = patched_copy(&dir, &crates)?;
         for krate in &crates.packages {
-            cargo.arg("--config").arg(format!("patch.crates-io.{}.path={:?}", krate.name, patched.join(&krate.dir).display().to_string()));
+            cargo.arg("--config").arg(format!(
+                "patch.crates-io.{}.path={:?}",
+                krate.name,
+                patched.join(&krate.dir).display().to_string()
+            ));
         }
     }
     run(&mut cargo)?;
@@ -59,14 +66,28 @@ pub fn build(root: &Path) -> Result<PathBuf> {
 /// The merged flash image of `elf`, with the speaker set up to join esp-emu's network as `name`.
 pub fn image(root: &Path, elf: &Path, name: &str) -> Result<PathBuf> {
     let image = dir(root).join("flash.bin");
-    run(Command::new("espflash").args(["save-image", "--chip", "esp32s31", "--merge"]).arg(elf).arg(&image))?;
+    run(Command::new("espflash")
+        .args(["save-image", "--chip", "esp32s31", "--merge"])
+        .arg(elf)
+        .arg(&image))?;
 
     // What the wifimanager stores once it is set up (esp-hal-wifimanager's `WIFI_SETUP`).
-    let setup = serde_json::json!({ "ssid": WIFI_SSID, "psk": WIFI_PASSWORD, "data": { "name": name } }).to_string();
-    let nvs = NvsPartition { entries: vec![NvsEntry::new_data("wifimanager".into(), "WIFI_SETUP".into(), DataValue::String(setup))] };
+    let setup =
+        serde_json::json!({ "ssid": WIFI_SSID, "psk": WIFI_PASSWORD, "data": { "name": name } })
+            .to_string();
+    let nvs = NvsPartition {
+        entries: vec![NvsEntry::new_data(
+            "wifimanager".into(),
+            "WIFI_SETUP".into(),
+            DataValue::String(setup),
+        )],
+    };
     let nvs = nvs.generate_partition(NVS_SIZE).context("nvs")?;
     let mut flash = fs::read(&image)?;
-    ensure!(flash.len() >= NVS_OFFSET + NVS_SIZE, "the image has no room for NVS");
+    ensure!(
+        flash.len() >= NVS_OFFSET + NVS_SIZE,
+        "the image has no room for NVS"
+    );
     flash[NVS_OFFSET..NVS_OFFSET + nvs.len()].copy_from_slice(&nvs);
     fs::write(&image, flash)?;
     Ok(image)
@@ -86,19 +107,56 @@ struct Package {
 }
 
 fn esp_hal_crates(root: &Path) -> Result<EspHal> {
-    let metadata = cargo_metadata::MetadataCommand::new().current_dir(root).exec()?;
-    let from_git: Vec<_> = metadata.packages.iter().filter(|p| p.source.as_ref().is_some_and(|s| s.repr.starts_with(ESP_HAL_GIT))).collect();
-    let hal = from_git.iter().find(|p| p.name.as_str() == "esp-hal").context("esp-hal does not come from git")?;
-    let checkout = hal.manifest_path.parent().and_then(|p| p.parent()).context("esp-hal's checkout")?.as_std_path().to_path_buf();
-    let rev = hal.source.as_ref().and_then(|s| s.repr.rsplit_once('#')).map(|(_, rev)| rev.to_string()).context("esp-hal's revision")?;
+    let metadata = cargo_metadata::MetadataCommand::new()
+        .current_dir(root)
+        .exec()?;
+    let from_git: Vec<_> = metadata
+        .packages
+        .iter()
+        .filter(|p| {
+            p.source
+                .as_ref()
+                .is_some_and(|s| s.repr.starts_with(ESP_HAL_GIT))
+        })
+        .collect();
+    let hal = from_git
+        .iter()
+        .find(|p| p.name.as_str() == "esp-hal")
+        .context("esp-hal does not come from git")?;
+    let checkout = hal
+        .manifest_path
+        .parent()
+        .and_then(|p| p.parent())
+        .context("esp-hal's checkout")?
+        .as_std_path()
+        .to_path_buf();
+    let rev = hal
+        .source
+        .as_ref()
+        .and_then(|s| s.repr.rsplit_once('#'))
+        .map(|(_, rev)| rev.to_string())
+        .context("esp-hal's revision")?;
     let packages = from_git
         .iter()
         .map(|p| {
-            let dir = p.manifest_path.parent().context("a manifest's directory")?.as_std_path().strip_prefix(&checkout)?.to_path_buf();
-            Ok(Package { name: p.name.to_string(), dir })
+            let dir = p
+                .manifest_path
+                .parent()
+                .context("a manifest's directory")?
+                .as_std_path()
+                .strip_prefix(&checkout)?
+                .to_path_buf();
+            Ok(Package {
+                name: p.name.to_string(),
+                dir,
+            })
         })
         .collect::<Result<_>>()?;
-    Ok(EspHal { checkout, rev, packages })
+    Ok(EspHal {
+        checkout,
+        rev,
+        packages,
+    })
 }
 
 /// The checkout copied to `dir` and patched, again only when the revision or the patch changed.
@@ -112,14 +170,21 @@ fn patched_copy(dir: &Path, hal: &EspHal) -> Result<PathBuf> {
         return Ok(copy);
     }
 
-    println!("sim: patching esp-hal {} for the emulator", &hal.rev[..hal.rev.len().min(8)]);
+    println!(
+        "sim: patching esp-hal {} for the emulator",
+        &hal.rev[..hal.rev.len().min(8)]
+    );
     if copy.exists() {
         fs::remove_dir_all(&copy)?;
     }
     copy_dir(&hal.checkout, &copy)?;
     let patch = dir.join("esp-hal.patch");
     fs::write(&patch, PATCH)?;
-    run(Command::new("patch").args(["-p1", "-s", "-d"]).arg(&copy).arg("-i").arg(&patch))?;
+    run(Command::new("patch")
+        .args(["-p1", "-s", "-d"])
+        .arg(&copy)
+        .arg("-i")
+        .arg(&patch))?;
     fs::write(stamp, want)?;
     Ok(copy)
 }
@@ -139,7 +204,9 @@ fn copy_dir(from: &Path, to: &Path) -> Result<()> {
 }
 
 fn run(command: &mut Command) -> Result<()> {
-    let status = command.status().with_context(|| format!("running {command:?}"))?;
+    let status = command
+        .status()
+        .with_context(|| format!("running {command:?}"))?;
     if !status.success() {
         bail!("{command:?} failed: {status}");
     }

@@ -12,7 +12,9 @@ pub fn vec<T: Copy>(value: T, n: usize) -> Vec<T> {
 /// `n` of `value` in PSRAM, or none if it has no room (to be dropped after use).
 pub fn try_vec<T: Copy>(value: T, n: usize) -> Option<Vec<T>> {
     let layout = Layout::array::<T>(n).ok()?;
-    let at = unsafe { esp_alloc::HEAP.alloc_caps(esp_alloc::MemoryCapability::External.into(), layout) }.cast::<T>();
+    let at =
+        unsafe { esp_alloc::HEAP.alloc_caps(esp_alloc::MemoryCapability::External.into(), layout) }
+            .cast::<T>();
     if at.is_null() {
         return None;
     }
@@ -22,4 +24,3 @@ pub fn try_vec<T: Copy>(value: T, n: usize) -> Option<Vec<T>> {
     // The global allocator frees from the same heap.
     Some(unsafe { Vec::from_raw_parts(at, n, n) })
 }
-

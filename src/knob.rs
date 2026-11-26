@@ -30,7 +30,12 @@ const VOLUME_STEP: f32 = 0.025;
 const STEP: [i8; 16] = [0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0];
 
 #[embassy_executor::task]
-pub async fn watch(a: GPIO47<'static>, b: GPIO48<'static>, sw: GPIO49<'static>, stream: &'static Stream) {
+pub async fn watch(
+    a: GPIO47<'static>,
+    b: GPIO48<'static>,
+    sw: GPIO49<'static>,
+    stream: &'static Stream,
+) {
     let config = InputConfig::default().with_pull(Pull::Up);
     let mut a = Input::new(a, config);
     let mut b = Input::new(b, config);
@@ -48,7 +53,12 @@ pub async fn watch(a: GPIO47<'static>, b: GPIO48<'static>, sw: GPIO49<'static>, 
     log::info!("knob: ready");
 
     loop {
-        select3(a.wait_for_any_edge(), b.wait_for_any_edge(), sw.wait_for_any_edge()).await;
+        select3(
+            a.wait_for_any_edge(),
+            b.wait_for_any_edge(),
+            sw.wait_for_any_edge(),
+        )
+        .await;
 
         let now = state(&a, &b);
         if now != last {
@@ -71,7 +81,14 @@ pub async fn watch(a: GPIO47<'static>, b: GPIO48<'static>, sw: GPIO49<'static>, 
                     held_clicks += turn;
                     if held_clicks.abs() >= SKIP_CLICKS {
                         held_clicks = 0;
-                        press(stream, if turn > 0 { Button::Next } else { Button::Previous });
+                        press(
+                            stream,
+                            if turn > 0 {
+                                Button::Next
+                            } else {
+                                Button::Previous
+                            },
+                        );
                     }
                 } else if !seek(stream, turn) {
                     turned(stream, turn);
@@ -107,7 +124,10 @@ fn turned(stream: &Stream, turn: f32) {
             stream.volume_set.signal(());
             stream.changed();
         }
-        None => log::info!("knob: {} (no cast)", if turn > 0.0 { "right" } else { "left" }),
+        None => log::info!(
+            "knob: {} (no cast)",
+            if turn > 0.0 { "right" } else { "left" }
+        ),
     }
 }
 
@@ -121,7 +141,8 @@ fn seek(stream: &Stream, turn: f32) -> bool {
         }
         let now = s.now.as_mut()?;
         let end = now.duration_ms.saturating_sub(1000) as i64;
-        let to = (now.place_ms(played) as i64 + turn as i64 * SEEK_STEP_MS).clamp(0, end.max(0)) as u32;
+        let to =
+            (now.place_ms(played) as i64 + turn as i64 * SEEK_STEP_MS).clamp(0, end.max(0)) as u32;
         (now.at_ms, now.from) = (to, played);
         Some(to)
     });
@@ -138,7 +159,12 @@ fn seek(stream: &Stream, turn: f32) -> bool {
 pub async fn settle(stream: &'static Stream) {
     loop {
         let mut to = stream.seek_moved.wait().await;
-        while let Either::First(moved) = select(stream.seek_moved.wait(), Timer::after_millis(SEEK_SETTLE_MS)).await {
+        while let Either::First(moved) = select(
+            stream.seek_moved.wait(),
+            Timer::after_millis(SEEK_SETTLE_MS),
+        )
+        .await
+        {
             to = moved;
         }
         stream.seek.signal(to);

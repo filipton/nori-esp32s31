@@ -68,7 +68,12 @@ fn header(p: &[u8]) -> Option<Header> {
     if assignment > 10 || at > p.len() {
         return None;
     }
-    Some(Header { block, bits, assignment, len: at })
+    Some(Header {
+        block,
+        bits,
+        assignment,
+        len: at,
+    })
 }
 
 /// Whether `p` is the stream's head (`fLaC` and its metadata).
@@ -123,7 +128,11 @@ impl Bits<'_> {
 
     fn signed(&mut self, n: u32) -> Option<i32> {
         let v = self.read(n)?;
-        Some(if n == 0 { 0 } else { ((v << (32 - n)) as i32) >> (32 - n) })
+        Some(if n == 0 {
+            0
+        } else {
+            ((v << (32 - n)) as i32) >> (32 - n)
+        })
     }
 
     /// The zeros before the next one bit, and the one.
@@ -237,7 +246,11 @@ fn subframe(b: &mut Bits, bits: u32, out: &mut [i32]) -> Option<()> {
             }
             residual(b, order, out)?;
             for i in order..out.len() {
-                let sum: i64 = coefs[..order].iter().zip(out[i - order..i].iter().rev()).map(|(c, s)| c.wrapping_mul(*s as i64)).fold(0, i64::wrapping_add);
+                let sum: i64 = coefs[..order]
+                    .iter()
+                    .zip(out[i - order..i].iter().rev())
+                    .map(|(c, s)| c.wrapping_mul(*s as i64))
+                    .fold(0, i64::wrapping_add);
                 out[i] = out[i].wrapping_add((sum >> shift) as i32);
             }
         }
@@ -279,11 +292,18 @@ impl Flac {
         if h.block > MAX_BLOCK || out.len() < 2 * h.block {
             return Err("a block too long");
         }
-        let channels = if h.assignment < 8 { h.assignment as usize + 1 } else { 2 };
+        let channels = if h.assignment < 8 {
+            h.assignment as usize + 1
+        } else {
+            2
+        };
         let (a, rest) = self.planes.split_at_mut(MAX_BLOCK);
         let (b, other) = rest.split_at_mut(MAX_BLOCK);
         let (a, b, other) = (&mut a[..h.block], &mut b[..h.block], &mut other[..h.block]);
-        let mut reader = Bits { data: p, at: h.len * 8 };
+        let mut reader = Bits {
+            data: p,
+            at: h.len * 8,
+        };
         for ch in 0..channels {
             // A side channel takes a bit more.
             let side = matches!((h.assignment, ch), (8, 1) | (9, 0) | (10, 1));

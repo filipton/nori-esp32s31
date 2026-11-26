@@ -46,9 +46,15 @@ pub fn cover(stream: &Stream, id: u32, base: &mut [Rgb565]) -> Option<()> {
         return None;
     };
     let started = Instant::now();
-    let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGB).set_max_width(COVER_MAX).set_max_height(COVER_MAX);
+    let options = DecoderOptions::default()
+        .jpeg_set_out_colorspace(ColorSpace::RGB)
+        .set_max_width(COVER_MAX)
+        .set_max_height(COVER_MAX);
     // On the heap (PSRAM): it is 29 KB, most of what this core's stack could hold.
-    let mut decoder = alloc::boxed::Box::new(JpegDecoder::new_with_options(ZCursor::new(&jpeg[..]), options));
+    let mut decoder = alloc::boxed::Box::new(JpegDecoder::new_with_options(
+        ZCursor::new(&jpeg[..]),
+        options,
+    ));
     if let Err(e) = decoder.decode_headers() {
         log::warn!("screen: cover {id}: {e:?}");
         return None;
@@ -64,7 +70,10 @@ pub fn cover(stream: &Stream, id: u32, base: &mut [Rgb565]) -> Option<()> {
         return None;
     }
     fill(&rgb, w, h, base);
-    log::info!("screen: cover {id}, {w}×{h}, shown in {} ms", started.elapsed().as_millis());
+    log::info!(
+        "screen: cover {id}, {w}×{h}, shown in {} ms",
+        started.elapsed().as_millis()
+    );
     Some(())
 }
 
@@ -111,5 +120,9 @@ pub fn place(base: &[Rgb565], scale: f32, x: usize, y: usize) -> Rgb565 {
     }
     let (sx, sy) = ((c + dx / scale) as usize, (c + dy / scale) as usize);
     let px = base[sy.min(SIZE - 1) * SIZE + sx.min(SIZE - 1)];
-    if edge >= 1.0 { px } else { mix(Rgb565::BLACK, px, edge) }
+    if edge >= 1.0 {
+        px
+    } else {
+        mix(Rgb565::BLACK, px, edge)
+    }
 }

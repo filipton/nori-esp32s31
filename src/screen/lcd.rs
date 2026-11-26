@@ -10,8 +10,8 @@ use esp_hal::Async;
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{Level, Output, OutputConfig};
 use esp_hal::peripherals::{DMA_AXI_CH0, GPIO20, GPIO21, GPIO22, GPIO23, GPIO24, SPI2};
-use esp_hal::spi::Mode;
 use esp_hal::spi::Error;
+use esp_hal::spi::Mode;
 use esp_hal::spi::master::{Config, Spi, SpiDma};
 use esp_hal::time::Rate;
 use mipidsi::Builder;
@@ -53,8 +53,14 @@ pub struct Lcd {
 impl Lcd {
     /// Sets the display up; none if it could not be.
     pub fn new(p: Pins) -> Option<Lcd> {
-        let config = Config::default().with_frequency(Rate::from_mhz(SPI_MHZ)).with_mode(Mode::_0);
-        let mut spi = Spi::new(p.spi, config).inspect_err(|e| log::error!("screen: spi: {e:?}; the screen stays off")).ok()?.with_sck(p.sck).with_mosi(p.mosi);
+        let config = Config::default()
+            .with_frequency(Rate::from_mhz(SPI_MHZ))
+            .with_mode(Mode::_0);
+        let mut spi = Spi::new(p.spi, config)
+            .inspect_err(|e| log::error!("screen: spi: {e:?}; the screen stays off"))
+            .ok()?
+            .with_sck(p.sck)
+            .with_mosi(p.mosi);
         let mut cs = Output::new(p.cs, Level::High, OutputConfig::default());
         let dc = Output::new(p.dc, Level::Low, OutputConfig::default());
         let rst = Output::new(p.rst, Level::High, OutputConfig::default());
@@ -75,11 +81,24 @@ impl Lcd {
 
         static BUFS: StaticCell<[[u8; CHUNK_BYTES]; 2]> = StaticCell::new();
         let [a, b] = BUFS.init([[0; CHUNK_BYTES]; 2]);
-        Some(Lcd { spi: spi.with_dma(p.dma).into_async(), dc, cs, _rst: rst, bufs: [a, b] })
+        Some(Lcd {
+            spi: spi.with_dma(p.dma).into_async(),
+            dc,
+            cs,
+            _rst: rst,
+            bufs: [a, b],
+        })
     }
 
     /// Sends the rectangle `x0..x1` × `y0..y1`, row by row, each pixel from `pixel`.
-    pub async fn rect(&mut self, x0: usize, x1: usize, y0: usize, y1: usize, pixel: impl FnMut(usize, usize) -> Rgb565) -> Result<(), Error> {
+    pub async fn rect(
+        &mut self,
+        x0: usize,
+        x1: usize,
+        y0: usize,
+        y1: usize,
+        pixel: impl FnMut(usize, usize) -> Rgb565,
+    ) -> Result<(), Error> {
         if x1 <= x0 || y1 <= y0 {
             return Ok(());
         }
@@ -92,7 +111,14 @@ impl Lcd {
         sent
     }
 
-    async fn send(&mut self, x0: usize, x1: usize, y0: usize, y1: usize, mut pixel: impl FnMut(usize, usize) -> Rgb565) -> Result<(), Error> {
+    async fn send(
+        &mut self,
+        x0: usize,
+        x1: usize,
+        y0: usize,
+        y1: usize,
+        mut pixel: impl FnMut(usize, usize) -> Rgb565,
+    ) -> Result<(), Error> {
         let Lcd { spi, dc, bufs, .. } = self;
         let be = |a: usize, b: usize| [(a >> 8) as u8, a as u8, (b >> 8) as u8, b as u8];
         // A command and its arguments: a few bytes, sent as they are (DMA is slower to start).
@@ -101,7 +127,11 @@ impl Lcd {
             SpiBus::write(spi, &[c])?;
             SpiBus::flush(spi)?;
             dc.set_high();
-            if args.is_empty() { Ok(()) } else { SpiBus::write(spi, args) }
+            if args.is_empty() {
+                Ok(())
+            } else {
+                SpiBus::write(spi, args)
+            }
         };
         command(0x2A, &be(x0, x1 - 1))?;
         command(0x2B, &be(y0, y1 - 1))?;

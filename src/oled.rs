@@ -6,10 +6,10 @@ use alloc::string::String;
 
 use embassy_futures::select::select;
 use embassy_time::{Instant, Timer};
+use embedded_graphics::draw_target::DrawTargetExt;
 use embedded_graphics::mono_font::iso_8859_2::{FONT_6X10, FONT_7X13};
 use embedded_graphics::mono_font::{MonoFont, MonoTextStyle};
 use embedded_graphics::pixelcolor::BinaryColor;
-use embedded_graphics::draw_target::DrawTargetExt;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::{Baseline, Text};
@@ -41,8 +41,16 @@ const GAP: i32 = 4;
 const PROGRESS_MS: u64 = 500;
 
 /// The top line, large, and the bottom one, small: font, y, and the band it is kept in.
-const TOP: (&MonoFont, i32, Rectangle) = (&FONT_7X13, 2, Rectangle::new(Point::new(0, 0), Size::new(128, 17)));
-const BOTTOM: (&MonoFont, i32, Rectangle) = (&FONT_6X10, 20, Rectangle::new(Point::new(0, 17), Size::new(128, 15)));
+const TOP: (&MonoFont, i32, Rectangle) = (
+    &FONT_7X13,
+    2,
+    Rectangle::new(Point::new(0, 0), Size::new(128, 17)),
+);
+const BOTTOM: (&MonoFont, i32, Rectangle) = (
+    &FONT_6X10,
+    20,
+    Rectangle::new(Point::new(0, 17), Size::new(128, 15)),
+);
 
 pub struct Pins {
     pub i2c: I2C1<'static>,
@@ -58,11 +66,18 @@ pub async fn run(p: Pins, stream: &'static Stream) {
             return;
         }
     };
-    let mut display = Ssd1306Async::new(I2CDisplayInterface::new(i2c), DisplaySize128x32, DisplayRotation::Rotate0).into_buffered_graphics_mode();
+    let mut display = Ssd1306Async::new(
+        I2CDisplayInterface::new(i2c),
+        DisplaySize128x32,
+        DisplayRotation::Rotate0,
+    )
+    .into_buffered_graphics_mode();
 
     loop {
         if let Err(e) = display.init().await {
-            log::warn!("oled: no answer at 0x3C ({e:?}); check SDA→GPIO43, SCK→GPIO44, 3V3, GND. Trying again in {RETRY_S} s");
+            log::warn!(
+                "oled: no answer at 0x3C ({e:?}); check SDA→GPIO43, SCK→GPIO44, 3V3, GND. Trying again in {RETRY_S} s"
+            );
             Timer::after_secs(RETRY_S).await;
             continue;
         }
@@ -84,12 +99,22 @@ pub async fn run(p: Pins, stream: &'static Stream) {
                 moving |= line.draw(&mut display.clipped(&band), font, y);
             }
             // How far through the song, along the bottom edge.
-            let progress = stream.with(|s| s.cast.then(|| s.now.as_ref().and_then(|n| n.progress(s.played))).flatten());
+            let progress = stream.with(|s| {
+                s.cast
+                    .then(|| s.now.as_ref().and_then(|n| n.progress(s.played)))
+                    .flatten()
+            });
             if let Some(p) = progress {
                 let w = (p * WIDTH as f32) as u32;
                 // The rest of it dotted, the part played solid.
-                _ = display.draw_iter((0..WIDTH).step_by(4).map(|x| Pixel(Point::new(x, 31), BinaryColor::On)));
-                _ = Rectangle::new(Point::new(0, 30), Size::new(w, 2)).into_styled(PrimitiveStyle::with_fill(BinaryColor::On)).draw(&mut display);
+                _ = display.draw_iter(
+                    (0..WIDTH)
+                        .step_by(4)
+                        .map(|x| Pixel(Point::new(x, 31), BinaryColor::On)),
+                );
+                _ = Rectangle::new(Point::new(0, 30), Size::new(w, 2))
+                    .into_styled(PrimitiveStyle::with_fill(BinaryColor::On))
+                    .draw(&mut display);
             }
             if let Err(e) = display.flush().await {
                 log::warn!("oled: lost ({e:?}); trying again in {RETRY_S} s");
@@ -118,7 +143,12 @@ struct Line {
 
 impl Line {
     fn new() -> Line {
-        Line { text: String::new(), old: String::new(), since: Instant::now(), sideways: false }
+        Line {
+            text: String::new(),
+            old: String::new(),
+            since: Instant::now(),
+            sideways: false,
+        }
     }
 
     fn set(&mut self, text: String, sideways: bool) {
@@ -130,7 +160,12 @@ impl Line {
     }
 
     /// Draws it at `y`; whether it still moves.
-    fn draw<D: DrawTarget<Color = BinaryColor>>(&self, display: &mut D, font: &MonoFont, y: i32) -> bool {
+    fn draw<D: DrawTarget<Color = BinaryColor>>(
+        &self,
+        display: &mut D,
+        font: &MonoFont,
+        y: i32,
+    ) -> bool {
         let ms = self.since.elapsed().as_millis();
         let t = (ms as f32 / SLIDE_MS as f32).min(1.0);
         let eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
@@ -155,12 +190,25 @@ impl Line {
 
 /// Draws `s` centered at `y` (moved `dx` px right), or moved left by `scroll` px and coming round again if it is too
 /// long; whether it scrolls.
-fn text<D: DrawTarget<Color = BinaryColor>>(display: &mut D, s: &str, font: &MonoFont, dx: i32, y: i32, scroll: u32) -> bool {
+fn text<D: DrawTarget<Color = BinaryColor>>(
+    display: &mut D,
+    s: &str,
+    font: &MonoFont,
+    dx: i32,
+    y: i32,
+    scroll: u32,
+) -> bool {
     let style = MonoTextStyle::new(font, BinaryColor::On);
     let advance = (font.character_size.width + font.character_spacing) as i32;
     let n = s.chars().count() as i32;
     if n * advance <= WIDTH {
-        _ = Text::with_baseline(s, Point::new(dx + (WIDTH - n * advance) / 2, y), style, Baseline::Top).draw(display);
+        _ = Text::with_baseline(
+            s,
+            Point::new(dx + (WIDTH - n * advance) / 2, y),
+            style,
+            Baseline::Top,
+        )
+        .draw(display);
         return false;
     }
     let period = (n + GAP) * advance;
@@ -180,7 +228,17 @@ fn lines(s: &mut State) -> [String; 2] {
         (Net::Ready(_), true, Some(now)) => {
             let at = now.place_ms(s.played) / 1000;
             let length = now.duration_ms / 1000;
-            let under = if s.paused { alloc::format!("paused {}:{:02} / {}:{:02}", at / 60, at % 60, length / 60, length % 60) } else { now.artist.clone() };
+            let under = if s.paused {
+                alloc::format!(
+                    "paused {}:{:02} / {}:{:02}",
+                    at / 60,
+                    at % 60,
+                    length / 60,
+                    length % 60
+                )
+            } else {
+                now.artist.clone()
+            };
             [now.title.clone(), under]
         }
     }

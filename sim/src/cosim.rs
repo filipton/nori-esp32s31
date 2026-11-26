@@ -36,10 +36,20 @@ impl Link {
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         };
-        let codec = LengthDelimitedCodec::builder().little_endian().length_field_type::<u32>().max_frame_length(1 << 20).new_codec();
-        let mut link = Link { framed: Framed::new(stream, codec) };
+        let codec = LengthDelimitedCodec::builder()
+            .little_endian()
+            .length_field_type::<u32>()
+            .max_frame_length(1 << 20)
+            .new_codec();
+        let mut link = Link {
+            framed: Framed::new(stream, codec),
+        };
 
-        let register = Register { proto_version: ProtoVersion::Current as u32, name: name.into(), claims };
+        let register = Register {
+            proto_version: ProtoVersion::Current as u32,
+            name: name.into(),
+            claims,
+        };
         link.send(Payload::Register(register), 0).await?;
         while let Some(message) = link.next().await? {
             if let Some(Payload::RegisterAck(ack)) = message.payload {
@@ -54,7 +64,9 @@ impl Link {
 
     /// The next message from the emulator; none once it has gone.
     pub async fn next(&mut self) -> Result<Option<EmulatorMessage>> {
-        let Some(frame) = self.framed.next().await else { return Ok(None) };
+        let Some(frame) = self.framed.next().await else {
+            return Ok(None);
+        };
         let mut frame = frame?.freeze();
         let topic = frame.get_u16_le() as usize;
         frame.advance(topic);
@@ -63,8 +75,13 @@ impl Link {
 
     /// Sends `payload`, at emulated time `at_ns` where it is scheduled (0: at once).
     pub async fn send(&mut self, payload: Payload, at_ns: u64) -> Result<()> {
-        let message = EmulatorMessage { sim_time_ns: at_ns, payload: Some(payload) };
-        self.framed.send(Bytes::from(message.encode_to_vec())).await?;
+        let message = EmulatorMessage {
+            sim_time_ns: at_ns,
+            payload: Some(payload),
+        };
+        self.framed
+            .send(Bytes::from(message.encode_to_vec()))
+            .await?;
         Ok(())
     }
 }

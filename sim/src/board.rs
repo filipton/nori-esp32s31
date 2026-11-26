@@ -11,7 +11,10 @@ use crate::cosim::Link;
 use crate::cosim::proto::bus_request::Op;
 use crate::cosim::proto::claim::What;
 use crate::cosim::proto::emulator_message::Payload;
-use crate::cosim::proto::{BusOp, BusReply, Claim, GpioClaim, GpioDrive, I2cClaim, I2cTransaction, I2sClaim, SpiClaim, SpiTransfer};
+use crate::cosim::proto::{
+    BusOp, BusReply, Claim, GpioClaim, GpioDrive, I2cClaim, I2cTransaction, I2sClaim, SpiClaim,
+    SpiTransfer,
+};
 use crate::devices::es8311::Es8311;
 use crate::devices::gc9a01::Gc9a01;
 use crate::devices::ssd1306::Ssd1306;
@@ -54,14 +57,31 @@ pub enum Input {
 
 pub fn claims() -> Vec<Claim> {
     let bit = |pin: u32| 1u64 << pin;
-    let i2c = |(addr, scl, sda): (u32, u32, u32)| What::I2c(I2cClaim { addr, scl_pin: Some(scl), sda_pin: Some(sda) });
+    let i2c = |(addr, scl, sda): (u32, u32, u32)| {
+        What::I2c(I2cClaim {
+            addr,
+            scl_pin: Some(scl),
+            sda_pin: Some(sda),
+        })
+    };
     [
         // The firmware drives the screen's chip select as a GPIO: its clock and data pads say which bus.
-        What::Spi(SpiClaim { cs_pin: Some(SCREEN_CS), clk_pin: Some(SCREEN_CLK), mosi_pin: Some(SCREEN_MOSI), ..Default::default() }),
+        What::Spi(SpiClaim {
+            cs_pin: Some(SCREEN_CS),
+            clk_pin: Some(SCREEN_CLK),
+            mosi_pin: Some(SCREEN_MOSI),
+            ..Default::default()
+        }),
         i2c(OLED),
         i2c(CODEC),
-        What::I2s(I2sClaim { dout_pin: Some(SPEAKER), ..Default::default() }),
-        What::Gpio(GpioClaim { drive_pins: INPUTS.iter().map(|&p| bit(p)).sum(), ..Default::default() }),
+        What::I2s(I2sClaim {
+            dout_pin: Some(SPEAKER),
+            ..Default::default()
+        }),
+        What::Gpio(GpioClaim {
+            drive_pins: INPUTS.iter().map(|&p| bit(p)).sum(),
+            ..Default::default()
+        }),
     ]
     .into_iter()
     .map(|what| Claim { what: Some(what) })
@@ -83,7 +103,17 @@ struct Board {
 
 /// Plays the board until the emulator goes.
 pub async fn run(link: Link, hub: Arc<Hub>, mut inputs: mpsc::Receiver<Input>) -> Result<()> {
-    let mut board = Board { link, hub, screen: Gc9a01::new(), oled: Ssd1306::new(), codec: Es8311::new(), now_ns: 0, next_input_ns: 0, shown_ms: 0, rate: 44_100 };
+    let mut board = Board {
+        link,
+        hub,
+        screen: Gc9a01::new(),
+        oled: Ssd1306::new(),
+        codec: Es8311::new(),
+        now_ns: 0,
+        next_input_ns: 0,
+        shown_ms: 0,
+        rate: 44_100,
+    };
     // Nothing pressed: the inputs are pulled up.
     for pin in INPUTS {
         board.drive(pin, true, 0).await?;
@@ -113,7 +143,15 @@ impl Board {
                     None => None,
                 };
                 if let Some(reply) = reply {
-                    self.link.send(Payload::BusReply(BusReply { correlation_id: request.correlation_id, ..reply }), 0).await?;
+                    self.link
+                        .send(
+                            Payload::BusReply(BusReply {
+                                correlation_id: request.correlation_id,
+                                ..reply
+                            }),
+                            0,
+                        )
+                        .await?;
                 }
             }
             Payload::I2sFormat(format) if !format.receive => self.rate = format.sample_rate_hz,
@@ -132,9 +170,20 @@ impl Board {
                 vec![0; read]
             }
             (addr, read) if addr == CODEC.0 => self.codec.transfer(&t.write, read),
-            _ => return BusReply { ack: false, op: BusOp::I2c.into(), ..Default::default() },
+            _ => {
+                return BusReply {
+                    ack: false,
+                    op: BusOp::I2c.into(),
+                    ..Default::default()
+                };
+            }
         };
-        BusReply { ack: true, data, op: BusOp::I2c.into(), ..Default::default() }
+        BusReply {
+            ack: true,
+            data,
+            op: BusOp::I2c.into(),
+            ..Default::default()
+        }
     }
 
     /// The answer to a read: a write has none.
@@ -147,13 +196,23 @@ impl Board {
             self.hub.screen(&self.screen.pixels, &rows);
         }
         // Nothing reads the screen back: a read gets zeros.
-        (t.rx_len > 0).then(|| BusReply { ack: true, data: vec![0; t.rx_len as usize], op: BusOp::Spi.into(), ..Default::default() })
+        (t.rx_len > 0).then(|| BusReply {
+            ack: true,
+            data: vec![0; t.rx_len as usize],
+            op: BusOp::Spi.into(),
+            ..Default::default()
+        })
     }
 
     /// 32-bit stereo from the chip, at the codec's volume, to 16-bit for the page.
     fn speaker(&self, pcm: &[u8]) {
         let gain = self.codec.gain();
-        let samples: Vec<i16> = pcm.as_chunks::<4>().0.iter().map(|s| ((i32::from_le_bytes(*s) >> 16) as f32 * gain) as i16).collect();
+        let samples: Vec<i16> = pcm
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|s| ((i32::from_le_bytes(*s) >> 16) as f32 * gain) as i16)
+            .collect();
         self.hub.audio(self.rate, &samples);
     }
 
@@ -162,7 +221,11 @@ impl Board {
             Input::Turn(clockwise) => {
                 // Anticlockwise, A and B swap roles.
                 for &(first, second) in &CLOCKWISE {
-                    let (b, a) = if clockwise { (first, second) } else { (second, first) };
+                    let (b, a) = if clockwise {
+                        (first, second)
+                    } else {
+                        (second, first)
+                    };
                     let at = self.schedule(STEP_NS);
                     self.drive(KNOB_B, b, at).await?;
                     self.drive(KNOB_A, a, at).await?;
@@ -187,7 +250,9 @@ impl Board {
     }
 
     async fn drive(&mut self, pin: u32, level: bool, at_ns: u64) -> Result<()> {
-        self.link.send(Payload::GpioDrive(GpioDrive { pin, level }), at_ns).await
+        self.link
+            .send(Payload::GpioDrive(GpioDrive { pin, level }), at_ns)
+            .await
     }
 
     fn show_clock(&mut self) {

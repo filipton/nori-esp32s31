@@ -11,7 +11,8 @@ struct ByCore;
 unsafe impl GlobalAlloc for ByCore {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if Cpu::current() == Cpu::AppCpu {
-            let at = unsafe { esp_alloc::HEAP.alloc_caps(MemoryCapability::External.into(), layout) };
+            let at =
+                unsafe { esp_alloc::HEAP.alloc_caps(MemoryCapability::External.into(), layout) };
             if !at.is_null() {
                 return at;
             }

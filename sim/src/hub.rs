@@ -23,7 +23,11 @@ pub struct Hub {
 
 impl Hub {
     pub fn new() -> Hub {
-        Hub { screen: Mutex::new(vec![0; SIZE * SIZE]), oled: Mutex::new(Bytes::new()), events: broadcast::channel(1024).0 }
+        Hub {
+            screen: Mutex::new(vec![0; SIZE * SIZE]),
+            oled: Mutex::new(Bytes::new()),
+            events: broadcast::channel(1024).0,
+        }
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
@@ -33,9 +37,20 @@ impl Hub {
     /// The whole screen and the OLED as they are.
     pub fn snapshot(&self) -> Vec<Event> {
         let screen = self.screen.lock().unwrap();
-        let whole = Rows { x0: 0, x1: SIZE - 1, y0: 0, y1: SIZE - 1 };
+        let whole = Rows {
+            x0: 0,
+            x1: SIZE - 1,
+            y0: 0,
+            y1: SIZE - 1,
+        };
         let oled = self.oled.lock().unwrap().clone();
-        [Some(Event::Binary(screen_frame(&screen, &whole))), (!oled.is_empty()).then_some(Event::Binary(oled))].into_iter().flatten().collect()
+        [
+            Some(Event::Binary(screen_frame(&screen, &whole))),
+            (!oled.is_empty()).then_some(Event::Binary(oled)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     /// Rows of the round screen changed: `S`, x, y, width, height (u16 LE), then RGB565 pixels (LE).
@@ -93,7 +108,9 @@ fn screen_frame(screen: &[u16], rows: &Rows) -> Bytes {
         frame.put_u16_le(v as u16);
     }
     for y in rows.y0..=rows.y1 {
-        screen[y * SIZE + rows.x0..=y * SIZE + rows.x1].iter().for_each(|&p| frame.put_u16_le(p));
+        screen[y * SIZE + rows.x0..=y * SIZE + rows.x1]
+            .iter()
+            .for_each(|&p| frame.put_u16_le(p));
     }
     frame.freeze()
 }

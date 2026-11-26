@@ -23,7 +23,16 @@ pub enum Kind {
 
 impl Kind {
     fn of(b: u8) -> Kind {
-        [Kind::Pcm, Kind::Encoded, Kind::Format, Kind::Gain, Kind::Now].get(b as usize).copied().unwrap_or(Kind::Wrap)
+        [
+            Kind::Pcm,
+            Kind::Encoded,
+            Kind::Format,
+            Kind::Gain,
+            Kind::Now,
+        ]
+        .get(b as usize)
+        .copied()
+        .unwrap_or(Kind::Wrap)
     }
 
     fn code(self) -> u8 {
@@ -58,13 +67,24 @@ pub struct Ring {
 impl Ring {
     pub fn new() -> Ring {
         // Larger than the internal heap, so it is allocated in PSRAM.
-        Ring { bytes: vec![0; DEPTH], read: 0, write: 0, used: 0 }
+        Ring {
+            bytes: vec![0; DEPTH],
+            read: 0,
+            write: 0,
+            used: 0,
+        }
     }
 
     pub fn head_at(&self, at: usize) -> Record {
         let b = &self.bytes[at..at + HEAD];
         let u32_at = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-        Record { kind: Kind::of(b[0]), len: u32_at(4), frames: u32_at(8), skip: u32_at(12), start: u32_at(16) as u64 | (u32_at(20) as u64) << 32 }
+        Record {
+            kind: Kind::of(b[0]),
+            len: u32_at(4),
+            frames: u32_at(8),
+            skip: u32_at(12),
+            start: u32_at(16) as u64 | (u32_at(20) as u64) << 32,
+        }
     }
 
     pub fn set_head(&mut self, at: usize, r: &Record) {
@@ -78,7 +98,11 @@ impl Ring {
 
     /// Where the record at `at` is: past an end too short for a head, or a wrap, the ring's start.
     fn settle(&self, at: usize) -> usize {
-        if DEPTH - at < HEAD || self.head_at(at).kind == Kind::Wrap { 0 } else { at }
+        if DEPTH - at < HEAD || self.head_at(at).kind == Kind::Wrap {
+            0
+        } else {
+            at
+        }
     }
 
     /// The record at the read place, if any.
@@ -123,7 +147,13 @@ impl Ring {
                 self.write
             } else if self.read >= n {
                 if DEPTH - self.write >= HEAD {
-                    let wrap = Record { kind: Kind::Wrap, len: 0, frames: 0, skip: 0, start: 0 };
+                    let wrap = Record {
+                        kind: Kind::Wrap,
+                        len: 0,
+                        frames: 0,
+                        skip: 0,
+                        start: 0,
+                    };
                     self.set_head(self.write, &wrap);
                 }
                 self.used += DEPTH - self.write;
@@ -146,7 +176,11 @@ impl Ring {
     /// Ends the ring at `at`: what is there and after it is dropped.
     pub fn cut(&mut self, at: usize) {
         self.write = at;
-        self.used = if at >= self.read { at - self.read } else { DEPTH - self.read + at };
+        self.used = if at >= self.read {
+            at - self.read
+        } else {
+            DEPTH - self.read + at
+        };
         if self.used == 0 {
             self.read = 0;
             self.write = 0;

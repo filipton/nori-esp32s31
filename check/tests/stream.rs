@@ -5,8 +5,18 @@ use embassy_futures::block_on;
 use nori_esp32s31_check::stream::{self, Kind, Stream};
 use nori_sink_protocol::{Codec, Format};
 
-const PCM: Format = Format { rate: 48_000, channels: 2, bits: 16, codec: Codec::Pcm };
-const FLAC: Format = Format { rate: 48_000, channels: 2, bits: 0, codec: Codec::Flac };
+const PCM: Format = Format {
+    rate: 48_000,
+    channels: 2,
+    bits: 16,
+    codec: Codec::Pcm,
+};
+const FLAC: Format = Format {
+    rate: 48_000,
+    channels: 2,
+    bits: 0,
+    codec: Codec::Flac,
+};
 
 /// 16-bit stereo frames `from..from + n`, each holding its stream frame number.
 fn pcm(from: u32, n: u32) -> Vec<u8> {
@@ -49,7 +59,10 @@ fn play(s: &Stream, mut frames: u32) -> Vec<Heard> {
                     heard.push(Heard::Pcm(u32::from_le_bytes([f[0], f[1], f[2], f[3]])));
                 }
             } else if st.consumed == 0 {
-                heard.push(Heard::Encoded { start: r.start, skip: r.skip });
+                heard.push(Heard::Encoded {
+                    start: r.start,
+                    skip: r.skip,
+                });
             }
             st.played += n as u64;
             st.consumed += n;
@@ -162,7 +175,17 @@ fn a_flush_back_past_what_played_drops_the_audio_again_up_to_it() {
     let heard = play(s, u32::MAX);
     assert_eq!(
         heard,
-        vec![Heard::Marker(Kind::Format), Heard::Encoded { start: 5000, skip: 0 }, Heard::Encoded { start: 6500, skip: 476 }],
+        vec![
+            Heard::Marker(Kind::Format),
+            Heard::Encoded {
+                start: 5000,
+                skip: 0
+            },
+            Heard::Encoded {
+                start: 6500,
+                skip: 476
+            }
+        ],
         "the head (no frames) stays for the decoder; the packet that ended before is dropped"
     );
 }
@@ -198,7 +221,15 @@ fn it_asks_for_what_fills_its_depth_once_under_half() {
 fn a_song_keeps_its_details_through_the_stream() {
     let s = Stream::new();
     for cover in [None, Some(7)] {
-        let now = stream::Now { id: 3, title: "Blue", artist: "Ä", album: "", duration_ms: 205_000, cover, at_ms: 70_000 };
+        let now = stream::Now {
+            id: 3,
+            title: "Blue",
+            artist: "Ä",
+            album: "",
+            duration_ms: 205_000,
+            cover,
+            at_ms: 70_000,
+        };
         block_on(s.put_marker(Kind::Now, &stream::encode_now(&now)));
         s.with(|st| {
             let (at, r) = st.first().unwrap();

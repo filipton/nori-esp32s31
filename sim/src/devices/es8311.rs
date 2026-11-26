@@ -9,16 +9,22 @@ pub struct Es8311 {
 
 impl Es8311 {
     pub fn new() -> Es8311 {
-        Es8311 { registers: [0; 256] }
+        Es8311 {
+            registers: [0; 256],
+        }
     }
 
     /// One I2C transaction: `write` (the register address first), then `read_len` bytes read.
     pub fn transfer(&mut self, write: &[u8], read_len: usize) -> Vec<u8> {
-        let Some((&at, values)) = write.split_first() else { return vec![0; read_len] };
+        let Some((&at, values)) = write.split_first() else {
+            return vec![0; read_len];
+        };
         for (i, &value) in values.iter().enumerate() {
             self.registers[(at as usize + i) % 256] = value;
         }
-        (0..read_len).map(|i| self.registers[(at as usize + i) % 256]).collect()
+        (0..read_len)
+            .map(|i| self.registers[(at as usize + i) % 256])
+            .collect()
     }
 
     /// The DAC's gain, linear: 0xBF is 0 dB, each step 0.5 dB down, 0 silent.

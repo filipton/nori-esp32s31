@@ -2,16 +2,20 @@
 //! and the NS4150B amplifier on the speaker header. Pins as the board's schematic has them. Every
 //! source goes out as 32-bit stereo, so 16- and 24-bit songs play unchanged in one format.
 
+use embassy_futures::select::{Either, select};
+use embassy_time::Timer;
 use esp_hal::Async;
 use esp_hal::Blocking;
 use esp_hal::dma::DmaTxStreamBuf;
 use esp_hal::gpio::{Level, OutputConfig};
 use esp_hal::i2c::master::I2c;
-use esp_hal::i2s::master::{Channels, DataFormat, I2s, I2sTx, I2sTxDmaTransfer, TdmConfig, UnitConfig};
-use esp_hal::peripherals::{DMA_CH0, GPIO50, GPIO51, GPIO52, GPIO53, GPIO55, GPIO56, GPIO57, I2C0, I2S0};
+use esp_hal::i2s::master::{
+    Channels, DataFormat, I2s, I2sTx, I2sTxDmaTransfer, TdmConfig, UnitConfig,
+};
+use esp_hal::peripherals::{
+    DMA_CH0, GPIO50, GPIO51, GPIO52, GPIO53, GPIO55, GPIO56, GPIO57, I2C0, I2S0,
+};
 use esp_hal::time::Rate;
-use embassy_futures::select::{Either, select};
-use embassy_time::Timer;
 
 /// The ES8311's I2C address (its CE pin low).
 const ES8311: u8 = 0x18;
@@ -68,18 +72,43 @@ pub struct Output {
 }
 
 fn unit(rate: u32) -> UnitConfig {
-    UnitConfig::new_tdm_philips().with_sample_rate(Rate::from_hz(rate)).with_data_format(DataFormat::Data32Channel32).with_channels(Channels::STEREO)
+    UnitConfig::new_tdm_philips()
+        .with_sample_rate(Rate::from_hz(rate))
+        .with_data_format(DataFormat::Data32Channel32)
+        .with_channels(Channels::STEREO)
 }
 
 impl Output {
     pub async fn new(p: Pins) -> Output {
-        let config = TdmConfig::new_tdm_philips().with_sample_rate(Rate::from_hz(FIRST_RATE)).with_data_format(DataFormat::Data32Channel32).with_channels(Channels::STEREO);
-        let i2s = I2s::new(p.i2s, p.dma, config).expect("i2s").into_async().with_mclk(p.mclk);
-        let tx = i2s.i2s_tx.with_bclk(p.bclk).with_ws(p.ws).with_dout(p.dout).build();
+        let config = TdmConfig::new_tdm_philips()
+            .with_sample_rate(Rate::from_hz(FIRST_RATE))
+            .with_data_format(DataFormat::Data32Channel32)
+            .with_channels(Channels::STEREO);
+        let i2s = I2s::new(p.i2s, p.dma, config)
+            .expect("i2s")
+            .into_async()
+            .with_mclk(p.mclk);
+        let tx = i2s
+            .i2s_tx
+            .with_bclk(p.bclk)
+            .with_ws(p.ws)
+            .with_dout(p.dout)
+            .build();
         let ring = esp_hal::dma_tx_stream_buffer!(RING, 4000);
-        let i2c = I2c::new(p.i2c, esp_hal::i2c::master::Config::default()).expect("i2c").with_sda(p.sda).with_scl(p.scl);
+        let i2c = I2c::new(p.i2c, esp_hal::i2c::master::Config::default())
+            .expect("i2c")
+            .with_sda(p.sda)
+            .with_scl(p.scl);
         let amp = esp_hal::gpio::Output::new(p.amp, Level::Low, OutputConfig::default());
-        let mut out = Output { idle: Some((tx, ring)), sending: None, rate: FIRST_RATE, _amp: amp, i2c, volume: 1.0, written: Some(0xBF) };
+        let mut out = Output {
+            idle: Some((tx, ring)),
+            sending: None,
+            rate: FIRST_RATE,
+            _amp: amp,
+            i2c,
+            volume: 1.0,
+            written: Some(0xBF),
+        };
 
         // The codec answers on I2C only with MCLK running, which runs while samples go out.
         out.start(FIRST_RATE);
@@ -97,8 +126,13 @@ impl Output {
             return;
         }
         self.stop();
-        log::info!("output starts at {rate} Hz at {} ms", embassy_time::Instant::now().as_millis());
-        let Some((mut tx, mut ring)) = self.idle.take() else { return };
+        log::info!(
+            "output starts at {rate} Hz at {} ms",
+            embassy_time::Instant::now().as_millis()
+        );
+        let Some((mut tx, mut ring)) = self.idle.take() else {
+            return;
+        };
         if rate != self.rate {
             match tx.apply_config(&unit(rate)) {
                 Ok(()) => self.rate = rate,
@@ -150,16 +184,25 @@ impl Output {
     /// Sends `samples` (32-bit little-endian stereo), waiting while the ring is full. If the ring ran
     /// out the transfer has ended: it stops, and [`Self::sending`] says so.
     pub async fn push(&mut self, mut samples: &[u8]) {
-        let Some(transfer) = self.sending.as_mut() else { return };
+        let Some(transfer) = self.sending.as_mut() else {
+            return;
+        };
         while !samples.is_empty() {
             let n = transfer.push(samples);
             samples = &samples[n..];
             if n == 0 {
                 // A transfer that ended while nothing waited on it wakes nobody: the ring takes
                 // less than this to play.
-                let woke = select(transfer.wait_for_available_async(), Timer::after_millis(RING_MS)).await;
+                let woke = select(
+                    transfer.wait_for_available_async(),
+                    Timer::after_millis(RING_MS),
+                )
+                .await;
                 if !matches!(woke, Either::First(Ok(()))) {
-                    log::warn!("the output ran out at {} ms", embassy_time::Instant::now().as_millis());
+                    log::warn!(
+                        "the output ran out at {} ms",
+                        embassy_time::Instant::now().as_millis()
+                    );
                     self.stop();
                     return;
                 }
@@ -169,7 +212,9 @@ impl Output {
 
     /// What the ring holds yet to be heard, µs.
     pub fn delay_us(&mut self) -> u32 {
-        let Some(transfer) = self.sending.as_mut() else { return 0 };
+        let Some(transfer) = self.sending.as_mut() else {
+            return 0;
+        };
         let held = RING.saturating_sub(transfer.available_bytes()) / FRAME;
         (held as u64 * 1_000_000 / self.rate as u64) as u32
     }
@@ -184,7 +229,10 @@ impl Output {
 
     pub fn stop(&mut self) {
         if let Some(transfer) = self.sending.take() {
-            log::info!("output stops at {} ms", embassy_time::Instant::now().as_millis());
+            log::info!(
+                "output stops at {} ms",
+                embassy_time::Instant::now().as_millis()
+            );
             self.idle = Some(transfer.stop());
         }
     }

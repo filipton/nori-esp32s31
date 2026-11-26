@@ -37,9 +37,17 @@ impl Fade {
     fn start(&mut self, target: f32, ms: u32, rate: u32) {
         let frames = (ms as u64 * rate as u64 / 1000) as u32;
         if frames == 0 {
-            *self = Fade { gain: target, step: 0.0, left: 0 };
+            *self = Fade {
+                gain: target,
+                step: 0.0,
+                left: 0,
+            };
         } else {
-            *self = Fade { gain: self.gain, step: (target - self.gain) / frames as f32, left: frames };
+            *self = Fade {
+                gain: self.gain,
+                step: (target - self.gain) / frames as f32,
+                left: frames,
+            };
         }
     }
 }
@@ -71,7 +79,11 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
     let mut p = Player {
         output,
         format: None,
-        fade: Fade { gain: 1.0, step: 0.0, left: 0 },
+        fade: Fade {
+            gain: 1.0,
+            step: 0.0,
+            left: 0,
+        },
         song_gain: 1.0,
         flac: Flac::new(psram::vec(0, flac::PLANES)),
         mp3: Mp3::new(),
@@ -87,12 +99,16 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
         let casting = stream.with(|s| s.cast);
         // A format, gain or now playing at the front applies even while paused: the screens show the
         // song before it plays.
-        let marker = first.is_some_and(|(_, r)| matches!(r.kind, Kind::Format | Kind::Gain | Kind::Now));
+        let marker =
+            first.is_some_and(|(_, r)| matches!(r.kind, Kind::Format | Kind::Gain | Kind::Now));
         let paused = paused && !marker;
         if (paused || first.is_none()) && casting && p.output.sending() {
             if first.is_none() && !paused && !dry {
                 dry = true;
-                log::info!("the stream ran dry at {} ms", embassy_time::Instant::now().as_millis());
+                log::info!(
+                    "the stream ran dry at {} ms",
+                    embassy_time::Instant::now().as_millis()
+                );
             }
             p.output.push(&SILENCE).await;
             continue;
@@ -124,7 +140,13 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
                     p.mp3.reset();
                 }
                 if let Some(f) = p.format {
-                    log::info!("playing {} Hz, {} channels, {:?} {}", f.rate, f.channels, f.codec, f.bits);
+                    log::info!(
+                        "playing {} Hz, {} channels, {:?} {}",
+                        f.rate,
+                        f.channels,
+                        f.codec,
+                        f.bits
+                    );
                 }
                 pop(stream);
             }
@@ -140,11 +162,27 @@ pub async fn play(stream: &'static Stream, output: Output) -> ! {
                 let rate = p.format.map_or(44_100, |f| f.rate);
                 stream.with(|s| {
                     log_now(s, at, &r);
-                    let Some(n) = stream::decode_now(s.payload(at, &r)) else { return };
+                    let Some(n) = stream::decode_now(s.payload(at, &r)) else {
+                        return;
+                    };
                     // nori sends a cover only once it has it cached: a song without one keeps the
                     // album's cover from the song before, if it is of the same album.
-                    let cover = n.cover.or_else(|| s.now.as_ref().filter(|was| !n.album.is_empty() && was.album == n.album).and_then(|was| was.cover));
-                    let shown = stream::Shown { title: n.title.into(), artist: n.artist.into(), album: n.album.into(), cover, duration_ms: n.duration_ms, at_ms: n.at_ms, from: s.played, rate };
+                    let cover = n.cover.or_else(|| {
+                        s.now
+                            .as_ref()
+                            .filter(|was| !n.album.is_empty() && was.album == n.album)
+                            .and_then(|was| was.cover)
+                    });
+                    let shown = stream::Shown {
+                        title: n.title.into(),
+                        artist: n.artist.into(),
+                        album: n.album.into(),
+                        cover,
+                        duration_ms: n.duration_ms,
+                        at_ms: n.at_ms,
+                        from: s.played,
+                        rate,
+                    };
                     s.now = Some(shown);
                 });
                 stream.changed();
@@ -216,7 +254,11 @@ impl Player {
             for (i, f) in src.chunks_exact(frame).enumerate() {
                 let sample = |c: usize| {
                     let b = &f[c * width..];
-                    if width == 3 { i32::from_le_bytes([0, b[0], b[1], b[2]]) } else { i32::from_le_bytes([0, 0, b[0], b[1]]) }
+                    if width == 3 {
+                        i32::from_le_bytes([0, b[0], b[1], b[2]])
+                    } else {
+                        i32::from_le_bytes([0, 0, b[0], b[1]])
+                    }
                 };
                 self.samples[2 * i] = sample(0);
                 self.samples[2 * i + 1] = sample(1.min(channels - 1));
@@ -230,7 +272,11 @@ impl Player {
 
     /// Plays some of the encoded packet at `at`, decoding it first.
     async fn encoded(&mut self, stream: &Stream, at: usize, r: &Record, epoch: u32, f: Format) {
-        if !self.decoded.as_ref().is_some_and(|d| d.epoch == epoch && d.at == at) {
+        if !self
+            .decoded
+            .as_ref()
+            .is_some_and(|d| d.epoch == epoch && d.at == at)
+        {
             stream.with(|s| {
                 self.packet.clear();
                 self.packet.extend_from_slice(s.payload(at, r));
@@ -287,7 +333,13 @@ impl Player {
                 }
             }
         }
-        for (b, s) in self.bytes.as_chunks_mut::<4>().0.iter_mut().zip(samples.iter()) {
+        for (b, s) in self
+            .bytes
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(samples.iter())
+        {
             b.copy_from_slice(&s.to_le_bytes());
         }
 
@@ -302,10 +354,22 @@ impl Player {
 
 /// What a screen will show of the song at `at`.
 fn log_now(s: &stream::State, at: usize, r: &Record) {
-    let Some(now) = stream::decode_now(s.payload(at, r)) else { return };
+    let Some(now) = stream::decode_now(s.payload(at, r)) else {
+        return;
+    };
     let seconds = now.duration_ms / 1000;
     let at = now.at_ms / 1000;
-    log::info!("now playing: {} - {} - {} ({}:{:02}, from {}:{:02}) at {} ms", now.title, now.artist, now.album, seconds / 60, seconds % 60, at / 60, at % 60, embassy_time::Instant::now().as_millis());
+    log::info!(
+        "now playing: {} - {} - {} ({}:{:02}, from {}:{:02}) at {} ms",
+        now.title,
+        now.artist,
+        now.album,
+        seconds / 60,
+        seconds % 60,
+        at / 60,
+        at % 60,
+        embassy_time::Instant::now().as_millis()
+    );
     match now.cover {
         Some(id) => match s.covers.get(id) {
             Some(jpeg) => log::info!("its cover: {id}, {} bytes", jpeg.len()),

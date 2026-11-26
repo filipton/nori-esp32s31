@@ -31,12 +31,23 @@ fn arguments(command: u8) -> usize {
 
 impl Ssd1306 {
     pub fn new() -> Ssd1306 {
-        Ssd1306 { ram: [0; WIDTH * PAGES], on: false, inverted: false, columns: (0, WIDTH - 1), pages: (0, PAGES - 1), x: 0, page: 0, command: None }
+        Ssd1306 {
+            ram: [0; WIDTH * PAGES],
+            on: false,
+            inverted: false,
+            columns: (0, WIDTH - 1),
+            pages: (0, PAGES - 1),
+            x: 0,
+            page: 0,
+            command: None,
+        }
     }
 
     /// Takes one I2C write (control byte first); whether what it shows changed.
     pub fn write(&mut self, bytes: &[u8]) -> bool {
-        let Some((&control, rest)) = bytes.split_first() else { return false };
+        let Some((&control, rest)) = bytes.split_first() else {
+            return false;
+        };
         if control & 0x40 != 0 {
             rest.iter().for_each(|&b| self.data(b));
             !rest.is_empty()
@@ -82,7 +93,11 @@ impl Ssd1306 {
             return;
         }
         self.x = self.columns.0;
-        self.page = if self.page < self.pages.1 { self.page + 1 } else { self.pages.0 };
+        self.page = if self.page < self.pages.1 {
+            self.page + 1
+        } else {
+            self.pages.0
+        };
     }
 }
 
