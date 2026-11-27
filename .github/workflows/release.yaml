@@ -1,0 +1,71 @@
+name: Release
+
+# Builds the firmware and publishes a GitHub release with its flash image. Push a tag
+# (`git tag v0.2.0 && git push origin v0.2.0`), or run it by hand with a version: it then tags the
+# commit it runs on.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.2.0 (tags the selected branch's commit)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  ESPFLASH_VERSION: v4.7.0
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9A-Za-z.+-]+$ ]]; then
+            echo "::error::Invalid version '$VERSION': expected v<version>"
+            exit 1
+          fi
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "::error::Release $VERSION already exists"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: nightly
+          targets: riscv32imafc-unknown-none-elf
+          components: rust-src
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install espflash
+        run: |
+          curl -fsSL -o /tmp/espflash.zip \
+            "https://github.com/esp-rs/espflash/releases/download/${ESPFLASH_VERSION}/espflash-x86_64-unknown-linux-gnu.zip"
+          sudo unzip -o -q /tmp/espflash.zip -d /usr/local/bin
+          espflash --version
+
+      - name: Build firmware
+        run: |
+          cargo build --release --locked
+          ELF=target/riscv32imafc-unknown-none-elf/release/nori-esp32s31
+          mkdir -p dist
+          cp "$ELF" "dist/nori-esp32s31-${VERSION}.elf"
+          espflash save-image --chip esp32s31 --merge "$ELF" "dist/nori-esp32s31-${VERSION}-merged.bin"
+          ls -la dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --generate-notes dist/*
