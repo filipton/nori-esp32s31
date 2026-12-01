@@ -15,10 +15,24 @@ diff -ruN a/esp-hal/src/i2c/master/low_level/mod.rs b/esp-hal/src/i2c/master/low
      // Disable all interrupts. The I2C Future will check events based on the
      // interrupt status bits.
      info.regs().int_ena().write(|w| unsafe { w.bits(0) });
+diff -ruN a/esp-hal/src/i2s/master/mod.rs b/esp-hal/src/i2s/master/mod.rs
+--- a/esp-hal/src/i2s/master/mod.rs
++++ b/esp-hal/src/i2s/master/mod.rs
+@@ -444,7 +444,9 @@
+         DmaTxFuture::new_with_config(
+             &mut self.i2s_tx.tx_channel,
+             enum_set!(DmaTxInterrupt::Eof),
+-            enum_set!(DmaTxInterrupt::DescriptorError | DmaTxInterrupt::TotalEof),
++            // esp-emu raises TotalEof with every descriptor's Eof, not only at the end of the
++            // chain: a stream that really ran out is caught by the caller's timeout instead.
++            enum_set!(DmaTxInterrupt::DescriptorError),
+         )
+         .await
+     }
 diff -ruN a/esp-hal/src/interrupt/riscv.rs b/esp-hal/src/interrupt/riscv.rs
 --- a/esp-hal/src/interrupt/riscv.rs
 +++ b/esp-hal/src/interrupt/riscv.rs
-@@ -655,11 +655,20 @@
+@@ -655,7 +655,12 @@
      #[unsafe(no_mangle)]
      #[crate::ram]
      unsafe fn handle_interrupts(cpu_intr: CpuInterrupt) {
@@ -26,22 +40,12 @@ diff -ruN a/esp-hal/src/interrupt/riscv.rs b/esp-hal/src/interrupt/riscv.rs
 +        let mut status = InterruptStatus::current();
 +        // esp-emu never shows a source in the status registers: every handler mapped here is
 +        // called, and each looks at its own peripheral.
-+        let unknown = status.iterator().next().is_none();
-+        if unknown {
++        if status.iterator().next().is_none() {
 +            status.status = core::array::from_fn(|word| Interrupt::MASK.get(word).copied().unwrap_or(0));
 +        }
  
          // this has no effect on level interrupts, but the interrupt may be an edge one
--        // so we clear it anyway
--        cpu_intr.clear();
-+        // so we clear it anyway. On esp-emu the line can be raised before its peripheral shows
-+        // why: it stays raised, so the handlers look again.
-+        if !unknown {
-+            cpu_intr.clear();
-+        }
- 
-         cfg_select! {
-             interrupt_controller = "clic" => {
+         // so we clear it anyway
 diff -ruN a/esp-hal/src/interrupt/software.rs b/esp-hal/src/interrupt/software.rs
 --- a/esp-hal/src/interrupt/software.rs
 +++ b/esp-hal/src/interrupt/software.rs
@@ -60,3 +64,62 @@ diff -ruN a/esp-hal/src/interrupt/software.rs b/esp-hal/src/interrupt/software.r
                  });
              }
          }
+diff -ruN a/esp-rtos/src/embassy/mod.rs b/esp-rtos/src/embassy/mod.rs
+--- a/esp-rtos/src/embassy/mod.rs
++++ b/esp-rtos/src/embassy/mod.rs
+@@ -128,7 +128,7 @@
+     fn wait(&self) {
+         // SCHEDULER.sleep_until, but we know the current task's ID, and we know there
+         // is no timeout.
+-        SCHEDULER.with(|scheduler| {
++        let suspended = SCHEDULER.with(|scheduler| {
+             let owner_to_suspend = self.with(scheduler, |inner| {
+                 if !inner.take() {
+                     Some(inner.owner)
+@@ -141,7 +141,11 @@
+                 scheduler.sleep_task_until(owner, Instant::EPOCH + Duration::MAX);
+                 crate::task::yield_task();
+             }
++            owner_to_suspend
+         });
++        if let Some(owner) = suspended {
++            SCHEDULER.wait_until_switched_out(owner);
++        }
+     }
+ }
+ 
+diff -ruN a/esp-rtos/src/scheduler.rs b/esp-rtos/src/scheduler.rs
+--- a/esp-rtos/src/scheduler.rs
++++ b/esp-rtos/src/scheduler.rs
+@@ -657,15 +657,28 @@
+     }
+ 
+     pub(crate) fn sleep_until(&self, wake_at: Instant) -> bool {
+-        self.with(|scheduler| {
+-            let current_task = SCHEDULER.current_task();
++        let current_task = SCHEDULER.current_task();
++        let slept = self.with(|scheduler| {
+             if scheduler.sleep_task_until(current_task, wake_at) {
+                 task::yield_task();
+                 true
+             } else {
+                 false
+             }
+-        })
++        });
++        if slept {
++            self.wait_until_switched_out(current_task);
++        }
++        slept
++    }
++
++    /// esp-emu takes a context switch some instructions after it is asked for. A task that put
++    /// itself to sleep waits here for it instead of running on: as if awake, it would miss the
++    /// wake-up that resumes it.
++    pub(crate) fn wait_until_switched_out(&self, task: TaskPtr) {
++        while self.with(|_| task.state() == TaskState::Sleeping) {
++            core::hint::spin_loop();
++        }
+     }
+ }
+ 
