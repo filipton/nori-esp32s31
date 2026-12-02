@@ -41,11 +41,8 @@ jobs:
             exit 1
           fi
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: nightly
-          targets: riscv32imafc-unknown-none-elf
-          components: rust-src
+      # The toolchain rust-toolchain.toml pins, with its target and components.
+      - run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@v2
 
