@@ -1,4 +1,4 @@
 [toolchain]
-channel = "nightly"
+channel = "nightly-2026-12-01"
 components = ["rust-src"]
 targets = ["riscv32imafc-unknown-none-elf"]
