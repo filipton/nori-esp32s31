@@ -33,9 +33,17 @@ const CAPS: Caps = Caps {
     cover: Some(COVER_PX),
 };
 
+/// The TCP receive window. esp-emu's network loses most of a burst bigger than its Wi-Fi receive
+/// queue and resends it only on timeouts, so in the sim the window stays under that queue.
+const RX_WINDOW: usize = if cfg!(feature = "sim") {
+    12 * 1024
+} else {
+    64 * 1024
+};
+
 #[embassy_executor::task]
 pub async fn serve(stack: Stack<'static>, stream: &'static Stream) {
-    let mut rx = psram::vec(0u8, 64 * 1024);
+    let mut rx = psram::vec(0u8, RX_WINDOW);
     let mut tx = psram::vec(0u8, 4 * 1024);
     let mut chunk = psram::vec(0u8, 8 * 1024);
     let mut out = Vec::new();
