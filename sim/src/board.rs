@@ -33,9 +33,14 @@ const KNOB_SWITCH: u32 = 49;
 const BOOT: u32 = 61;
 const INPUTS: [u32; 4] = [KNOB_A, KNOB_B, KNOB_SWITCH, BOOT];
 
-/// The time between the knob's contacts changing in a turn, and between a button's edges: longer
-/// than the firmware's debouncing, however quickly the page sends them.
-const STEP_NS: u64 = 1_000_000;
+/// The time between the knob's contacts changing in a turn, and between a button's edges: a fast
+/// hand's pace (40 detents a second), however quickly the page or a scenario sends them.
+const STEP_NS: u64 = 6_000_000;
+
+/// How far ahead of the emulated time last heard an input is scheduled. The emulator does not wait
+/// for its parts, so that time is behind its own by however long messages take: an input meant for
+/// a time already passed comes at once, with the next, and two edges of the knob seem one.
+const LEAD_NS: u64 = 50_000_000;
 const PRESS_NS: u64 = 40_000_000;
 
 /// The emulated time shown on the page moves on in steps of this, ms.
@@ -45,14 +50,29 @@ const CLOCK_MS: u64 = 100;
 /// the firmware reads clockwise as volume up.
 const CLOCKWISE: [(bool, bool); 4] = [(false, true), (false, false), (true, false), (true, true)];
 
-/// What the page does to the board.
+/// What the page or a scenario does to the board.
 pub enum Input {
     /// One detent: clockwise if true.
     Turn(bool),
     /// The knob's switch pressed or let go.
     Knob(bool),
-    /// The BOOT button pressed or let go.
-    Boot(bool),
+    /// A button pressed, held this long (ms of the chip's time), and let go.
+    Press(Button, u64),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Button {
+    Knob,
+    Boot,
+}
+
+impl Button {
+    fn pin(self) -> u32 {
+        match self {
+            Button::Knob => KNOB_SWITCH,
+            Button::Boot => BOOT,
+        }
+    }
 }
 
 pub fn claims() -> Vec<Claim> {
@@ -235,17 +255,19 @@ impl Board {
                 let at = self.schedule(PRESS_NS);
                 self.drive(KNOB_SWITCH, !pressed, at).await?;
             }
-            Input::Boot(pressed) => {
-                let at = self.schedule(PRESS_NS);
-                self.drive(BOOT, !pressed, at).await?;
+            Input::Press(button, ms) => {
+                let down = self.schedule(PRESS_NS);
+                self.drive(button.pin(), false, down).await?;
+                let up = self.schedule(ms * 1_000_000);
+                self.drive(button.pin(), true, up).await?;
             }
         }
         Ok(())
     }
 
-    /// The emulated time for the next input: `after` the input before it, and after now.
+    /// The emulated time for the next input: `after` the input before it, and `LEAD_NS` after now.
     fn schedule(&mut self, after: u64) -> u64 {
-        self.next_input_ns = (self.next_input_ns + after).max(self.now_ns + STEP_NS);
+        self.next_input_ns = (self.next_input_ns + after).max(self.now_ns + LEAD_NS);
         self.next_input_ns
     }
 

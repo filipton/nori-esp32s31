@@ -1,0 +1,13 @@
+# Ten clicks turned with the knob held skip to the next song, ten back to the previous.
+expect net=ready within=120
+connect
+song pcm "Skip" rate=22050 seconds=10 cover=e8743b
+expect playing=1
+hold knob
+# Pressing it is play-pause, as always.
+heard press playpause
+turn 10
+heard press next
+turn -10
+heard press previous
+release knob

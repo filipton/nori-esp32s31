@@ -3,7 +3,7 @@ name = "nori-esp32s31-sim"
 version = "0.1.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
-description = "The speaker's firmware in esp-emu, its board in a browser: `cargo sim`"
+description = "The speaker's firmware in esp-emu, its board in a browser (`cargo sim`), and its scenarios (`cargo sim test`)"
 publish = false
 
 # Its own workspace: it builds for the host, the firmware for the chip.
@@ -17,6 +17,9 @@ cargo_metadata = "0.23"
 clap = { version = "4", features = ["derive"] }
 esp-nvs-partition-tool = { version = "0.2.3", default-features = false }
 futures-util = "0.3"
+# The frames between nori and the speaker: the scenarios' host speaks them.
+nori-sink-protocol = { git = "https://github.com/norifm/nori", branch = "master" }
+png = "0.18"
 prost = "0.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

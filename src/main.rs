@@ -23,6 +23,8 @@ mod receive;
 mod saved;
 mod screen;
 mod setup;
+#[cfg(feature = "sim")]
+mod sim;
 mod stream;
 
 use embassy_executor::Spawner;
@@ -101,6 +103,7 @@ async fn main(spawner: Spawner) {
     {
         spawner.spawn(oled(oled_pins, stream).expect("oled"));
         spawner.spawn(screen(screen_pins, stream).expect("screen"));
+        spawner.spawn(sim::state(stream).expect("state"));
     }
 
     let output = codec::Output::new(codec::Pins {

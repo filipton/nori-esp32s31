@@ -1,0 +1,14 @@
+# nori pauses: the sound stops at once and the cover shrinks; it resumes where it was. Paused, the
+# output keeps sending silence (so the codec does not pop): it is still playing.
+expect net=ready within=120
+connect
+song pcm "Long" rate=22050 seconds=20 cover=e8743b
+expect playing=1 title="Long"
+sound
+send pause
+expect paused=1
+quiet 2
+shot paused
+send resume
+expect paused=0
+sound

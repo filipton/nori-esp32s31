@@ -1,0 +1,6 @@
+# The speaker boots, joins the network it was set up for, and waits for a cast.
+expect net=ready within=120
+assert cast=0 playing=0 title=""
+# Until a volume is kept, it starts quiet.
+assert volume=30
+shot ready

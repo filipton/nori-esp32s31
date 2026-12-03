@@ -1,0 +1,8 @@
+# nori sends a FLAC file as it is, and the speaker decodes it itself.
+expect net=ready within=120
+connect
+song flac "Rain" artist="Tones" seconds=6 hz=523 cover=3b82e8
+expect cast=1 playing=1 title="Rain" cover=1
+screen 3b82e8
+sound
+shot playing

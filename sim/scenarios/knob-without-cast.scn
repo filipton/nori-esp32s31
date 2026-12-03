@@ -1,0 +1,5 @@
+# With nothing cast, the knob changes nothing.
+expect net=ready within=120
+turn 3
+wait 1
+assert volume=30 cast=0

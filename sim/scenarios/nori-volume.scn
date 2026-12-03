@@ -1,0 +1,10 @@
+# nori sets the volume: the speaker takes it and shows it.
+expect net=ready within=120
+connect
+song pcm "Quiet" rate=22050 seconds=10 cover=e8743b
+expect playing=1
+send volume 0.8
+expect volume=80
+shot volume
+send volume 0.05
+expect volume=5

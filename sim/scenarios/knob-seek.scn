@@ -1,0 +1,10 @@
+# Turned while paused, the knob moves the place in the song; nori is told once it rests.
+expect net=ready within=120
+connect
+song pcm "Seek" rate=22050 seconds=30 cover=e8743b
+expect playing=1
+send pause
+expect paused=1
+turn 2
+heard seek
+shot seeking

@@ -1,0 +1,14 @@
+# The cast ends: the speaker forgets the song and goes quiet; a new cast plays again.
+expect net=ready within=120
+connect
+song pcm "Before" rate=22050 seconds=10 cover=e8743b
+expect playing=1 title="Before"
+disconnect
+expect cast=0 title="" cover=-1
+quiet 2
+shot ended
+connect
+song pcm "After" rate=22050 seconds=6 cover=4caf50
+expect cast=1 playing=1 title="After"
+screen 4caf50
+sound

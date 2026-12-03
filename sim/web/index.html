@@ -6,66 +6,140 @@
 <title>nori speaker sim</title>
 <style>
   :root {
-    --bg: #111214; --panel: #1b1d21; --line: #2a2d33; --text: #d8dade; --muted: #8a8f98;
-    --accent: #e8743b; --oled: #9fd8ff;
+    --bg: #0f1012; --panel: #18191c; --raised: #202226; --line: #2a2c31; --text: #e4e5e8;
+    --muted: #8b8f97; --accent: #e8743b; --oled: #9fd8ff;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
-  h1 { grid-column: 1 / -1; margin: 0; font-size: 18px; font-weight: 600; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  h1 small { color: var(--muted); font-weight: 400; font-size: 13px; }
-  .board { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 22px; justify-items: center; }
-  .round { width: min(300px, 70vw); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #050506, 0 0 0 11px var(--line); }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  button { font: inherit; color: inherit; }
+  main {
+    max-width: 1180px; margin: 0 auto; padding: 20px; min-height: 100%;
+    display: grid; gap: 20px; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: auto 1fr;
+  }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } }
+  header { grid-column: 1 / -1; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header .facts { color: var(--muted); font-size: 13px; display: flex; gap: 14px; }
+  header .facts b { color: var(--text); font-weight: 500; }
+
+  /* The board, as it is built: the round screen on top, the OLED, then the knob. */
+  .board {
+    align-self: start; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 24px 20px; display: grid; gap: 20px; justify-items: center;
+  }
+  .round {
+    width: 260px; height: 260px; border-radius: 50%; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 8px #050506, 0 0 0 9px var(--line);
+  }
   .round canvas, .oled canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-  .oled { width: min(384px, 100%); aspect-ratio: 4; background: #000; border: 6px solid #050506; border-radius: 4px; }
-  .controls { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .knob { width: 92px; height: 92px; border-radius: 50%; border: 0; cursor: grab; touch-action: none;
-    background: radial-gradient(circle at 35% 30%, #4a4e57, #23252a 70%); box-shadow: 0 4px 12px #0008, inset 0 0 0 2px #0006; position: relative; }
-  .knob::after { content: ""; position: absolute; left: 50%; top: 8px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: var(--accent); }
-  .knob.pressed { transform: scale(0.96); }
-  .knob-wrap { display: grid; gap: 8px; justify-items: center; }
-  .turns { display: flex; gap: 8px; }
-  button.small { background: var(--line); color: var(--text); border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  button.small:hover { background: #363a42; }
-  button.boot { border-radius: 8px; padding: 14px 18px; }
-  button.on { background: var(--accent); color: #111; }
-  .hint { color: var(--muted); font-size: 12px; text-align: center; }
-  .side { display: grid; gap: 12px; grid-template-rows: auto 1fr; min-height: 0; }
-  .status { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); }
-  .status b { color: var(--text); font-weight: 500; }
-  pre { margin: 0; background: #0b0c0d; border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: auto; height: min(70vh, 640px); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .oled { width: 256px; height: 64px; background: #000; outline: 5px solid #050506; border-radius: 2px; }
+  .controls { display: flex; gap: 18px; align-items: center; }
+  .knob {
+    --turned: 0deg; transform: rotate(var(--turned)); transition: transform 80ms;
+    width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: grab; touch-action: none; position: relative;
+    background: radial-gradient(circle at 35% 30%, #4a4e57, #23252a 70%); box-shadow: 0 4px 12px #0008, inset 0 0 0 2px #0006;
+  }
+  .knob::after { content: ""; position: absolute; left: 50%; top: 8px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--accent); }
+  .knob.pressed { transform: rotate(var(--turned)) scale(0.95); }
+  .stack { display: grid; gap: 8px; justify-items: center; }
+  .pair { display: flex; gap: 6px; }
+  .btn { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  .btn:hover { background: #2a2d33; }
+  .btn.on { background: var(--accent); border-color: var(--accent); color: #111; }
+  .hint { color: var(--muted); font-size: 12px; text-align: center; margin: 0; }
+
+  /* nori: what plays, the controls, and the library. */
+  .side { display: grid; gap: 16px; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .now { padding: 14px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .now img, .now .blank { width: 96px; height: 96px; border-radius: 8px; object-fit: cover; background: var(--raised); }
+  .now .title { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .sub { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .transport { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .transport .play { min-width: 84px; }
+  .transport input[type=range] { width: 140px; accent-color: var(--accent); }
+  .transport .volume { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 40px; }
+  .transport .spacer { flex: 1; }
+  .seek { display: flex; gap: 10px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .seek input { flex: 1; accent-color: var(--accent); }
+  .library { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 320px; overflow: hidden; }
+  .library h2 { margin: 0; padding: 12px 14px; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .songs { list-style: none; margin: 0; padding: 4px 0; overflow: auto; }
+  .songs li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 12px; cursor: pointer; }
+  .songs li:hover { background: var(--raised); }
+  .songs li.playing .name { color: var(--accent); }
+  .songs img { width: 36px; height: 36px; border-radius: 4px; background: var(--raised); }
+  .songs .name, .songs .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .songs .who { color: var(--muted); font-size: 12px; }
+  .songs .time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  details.log summary { cursor: pointer; padding: 10px 14px; color: var(--muted); }
+  details.log pre {
+    margin: 0; border-top: 1px solid var(--line); padding: 10px 14px; height: 260px; overflow: auto;
+    font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>nori speaker <small>ESP32-S31 in esp-emu</small></h1>
+  <header>
+    <h1>nori speaker</h1>
+    <div class="facts">
+      <span>ESP32-S31 in esp-emu</span>
+      <span>link <b id="link">connecting</b></span>
+      <span>chip time <b id="clock">0.0 s</b></span>
+    </div>
+  </header>
 
   <section class="board" aria-label="The board">
     <div class="round"><canvas id="screen" width="240" height="240"></canvas></div>
     <div class="oled"><canvas id="oled" width="128" height="32"></canvas></div>
     <div class="controls">
-      <div class="knob-wrap">
+      <div class="stack">
         <button class="knob" id="knob" aria-label="Knob: scroll or drag to turn, click to press"></button>
-        <div class="turns">
-          <button class="small" id="left" aria-label="Turn left">⟲</button>
-          <button class="small" id="press" aria-label="Hold the knob pressed">press</button>
-          <button class="small" id="right" aria-label="Turn right">⟳</button>
+        <div class="pair">
+          <button class="btn" id="left" aria-label="Turn left">⟲</button>
+          <button class="btn" id="press" aria-label="Hold the knob pressed">press</button>
+          <button class="btn" id="right" aria-label="Turn right">⟳</button>
         </div>
       </div>
-      <button class="small boot" id="boot">BOOT</button>
-      <button class="small" id="sound">Sound off</button>
     </div>
-    <p class="hint">Scroll or drag the knob to turn it, click it to press. Hold “press” (or space)
-      and turn to skip. Keys: ← → turn, B holds BOOT.</p>
+    <p class="hint">Scroll or drag the knob, click to press; hold press and turn to skip.
+      Keys: ← → turn, space press.</p>
   </section>
 
   <section class="side">
-    <div class="status">
-      <span>link <b id="link">connecting</b></span>
-      <span>emulated <b id="clock">0.0 s</b></span>
+    <div class="card now" id="now">
+      <div class="blank" id="nowCover"></div>
+      <div>
+        <div class="title" id="nowTitle">Not connected</div>
+        <div class="sub" id="nowSub">nori is not casting to the speaker</div>
+        <div class="transport">
+          <button class="btn" id="previous" title="Previous song">⏮ Prev</button>
+          <button class="btn play" id="pause">Pause</button>
+          <button class="btn" id="next" title="Next song">Next ⏭</button>
+          <input type="range" id="volume" min="0" max="100" value="30" aria-label="Volume">
+          <span class="volume" id="volumeText">30 %</span>
+          <span class="spacer"></span>
+          <button class="btn" id="connect">Connect</button>
+        </div>
+        <div class="seek">
+          <span id="at">0:00</span>
+          <input type="range" id="seek" min="0" max="1" value="0" step="1" aria-label="Seek">
+          <span id="length">0:00</span>
+        </div>
+      </div>
     </div>
-    <pre id="log"></pre>
+
+    <div class="card library" id="library">
+      <h2>Queue</h2>
+      <ul class="songs" id="songs"></ul>
+    </div>
+
+    <details class="card log">
+      <summary>Log</summary>
+      <pre id="log"></pre>
+    </details>
   </section>
 </main>
 <script>
@@ -99,10 +173,13 @@ function drawOled(bytes) {
   oled.putImageData(image, 0, 0);
 }
 
-// Sound: queued back to back. Off until clicked, as browsers ask.
-let audio = null, playAt = 0;
+// Sound: queued back to back, with a cushion against the emulator running slower than real time.
+// Browsers start sound only after the page is clicked or a key pressed: the first one starts it.
+const audio = new AudioContext();
+let playAt = 0;
+for (const event of ["pointerdown", "keydown"]) addEventListener(event, () => audio.resume(), { once: true });
 function play(view) {
-  if (!audio) return;
+  if (audio.state !== "running") return;
   const rate = view.getUint32(1, true);
   const frames = (view.byteLength - 5) / 4;
   if (frames <= 0) return;
@@ -115,15 +192,10 @@ function play(view) {
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.connect(audio.destination);
-  playAt = Math.max(playAt, audio.currentTime + 0.05);
+  if (playAt < audio.currentTime + 0.02) playAt = audio.currentTime + 0.4;
   source.start(playAt);
   playAt += buffer.duration;
 }
-$("sound").onclick = () => {
-  if (audio) { audio.close(); audio = null; } else { audio = new AudioContext(); playAt = 0; }
-  $("sound").textContent = audio ? "Sound on" : "Sound off";
-  $("sound").classList.toggle("on", !!audio);
-};
 
 function addLog(line) {
   const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
@@ -142,6 +214,7 @@ function connect() {
       const message = JSON.parse(data);
       if ("log" in message) addLog(message.log);
       if ("clock" in message) $("clock").textContent = (message.clock / 1000).toFixed(1) + " s";
+      if ("nori" in message) showNori(message.nori);
       return;
     }
     const view = new DataView(data);
@@ -153,9 +226,14 @@ function connect() {
 }
 
 const send = (command) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(command));
-const turn = (clockwise) => send({ turn: { clockwise } });
+// The knob's mark moves 18° a detent (20 a turn, as an EC11), whatever the firmware does with it.
+let turned = 0;
+const turn = (clockwise) => {
+  turned += clockwise ? 18 : -18;
+  $("knob").style.setProperty("--turned", turned + "deg");
+  send({ turn: { clockwise } });
+};
 const knob = (pressed) => { $("knob").classList.toggle("pressed", pressed); send({ knob: { pressed } }); };
-const boot = (pressed) => { $("boot").classList.toggle("on", pressed); send({ boot: { pressed } }); };
 
 // The knob: the wheel turns it a detent at a time, a drag every 20° of the pointer around it,
 // a click without turning presses it.
@@ -184,20 +262,86 @@ $("right").onclick = () => turn(true);
 $("press").addEventListener("pointerdown", () => knob(true));
 $("press").addEventListener("pointerup", () => knob(false));
 $("press").addEventListener("pointerleave", (e) => e.buttons && knob(false));
-$("boot").addEventListener("pointerdown", () => boot(true));
-$("boot").addEventListener("pointerup", () => boot(false));
-$("boot").addEventListener("pointerleave", (e) => e.buttons && boot(false));
 
 const held = new Set();
 addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
   if (e.repeat && e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); turn(e.key === "ArrowRight"); }
   else if (e.key === " " && !held.has(" ")) { e.preventDefault(); held.add(" "); knob(true); }
-  else if (e.key.toLowerCase() === "b" && !held.has("b")) { held.add("b"); boot(true); }
 });
 addEventListener("keyup", (e) => {
   if (e.key === " " && held.delete(" ")) knob(false);
-  if (e.key.toLowerCase() === "b" && held.delete("b")) boot(false);
+});
+
+// nori: the queue from /queue, what it plays from the socket.
+let songs = [];
+let nori = { connected: false, playing: null, paused: false, volume: 0.3, at_ms: 0 };
+let heardAt = performance.now();
+const noriDo = (command) => send({ nori: command });
+const cover = (at) => `/cover/${at}`;
+const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function showSongs() {
+  $("songs").replaceChildren(...songs.map((song, at) => {
+    const li = document.createElement("li");
+    li.classList.toggle("playing", at === nori.playing);
+    const img = Object.assign(document.createElement("img"), { src: cover(at), alt: "" });
+    const text = document.createElement("div");
+    text.append(
+      Object.assign(document.createElement("div"), { className: "name", textContent: song.title }),
+      Object.assign(document.createElement("div"), { className: "who", textContent: `${song.artist} · ${song.album}` }),
+    );
+    li.append(img, text, Object.assign(document.createElement("span"), { className: "time", textContent: minutes(song.seconds) }));
+    li.onclick = () => noriDo({ play: at });
+    return li;
+  }));
+}
+
+// The seek bar follows the song between nori's updates; dragging it seeks when let go.
+function showPlace() {
+  const song = songs[nori.playing];
+  const ms = nori.at_ms + (nori.paused || !song ? 0 : performance.now() - heardAt);
+  const seconds = song ? Math.min(ms / 1000, song.seconds) : 0;
+  $("seek").max = song ? Math.floor(song.seconds) : 1;
+  if (document.activeElement !== $("seek")) $("seek").value = Math.floor(seconds);
+  $("at").textContent = minutes(document.activeElement === $("seek") ? $("seek").value : seconds);
+  $("length").textContent = minutes(song ? song.seconds : 0);
+}
+setInterval(showPlace, 250);
+
+function showNori(state) {
+  const was = nori.playing;
+  nori = state;
+  heardAt = performance.now();
+  const song = songs[state.playing];
+  $("nowTitle").textContent = !state.connected ? "Not connected" : song ? song.title : "Connected";
+  $("nowSub").textContent = !state.connected ? "nori is not casting to the speaker"
+    : song ? `${song.artist} · ${song.album}${state.paused ? " · paused" : ""}` : "pick a song in the queue";
+  const art = song ? Object.assign(document.createElement("img"), { src: cover(state.playing), alt: "" })
+    : Object.assign(document.createElement("div"), { className: "blank" });
+  art.id = "nowCover";
+  $("nowCover").replaceWith(art);
+  $("connect").textContent = state.connected ? "Disconnect" : "Connect";
+  $("pause").textContent = state.paused ? "Play" : "Pause";
+  if (document.activeElement !== $("volume")) $("volume").value = Math.round(state.volume * 100);
+  $("volumeText").textContent = $("volume").value + " %";
+  if (was !== state.playing) showSongs();
+  showPlace();
+}
+
+$("connect").onclick = () => noriDo(nori.connected ? "disconnect" : "connect");
+$("pause").onclick = () => noriDo(nori.paused ? "resume" : "pause");
+$("next").onclick = () => noriDo("next");
+$("previous").onclick = () => noriDo("previous");
+$("volume").oninput = () => { $("volumeText").textContent = $("volume").value + " %"; };
+$("volume").onchange = () => noriDo({ volume: $("volume").value / 100 });
+$("seek").onchange = () => { noriDo({ seek: $("seek").value * 1000 }); $("seek").blur(); };
+fetch("/queue").then((r) => r.json()).then((all) => {
+  songs = all;
+  $("now").hidden = $("library").hidden = songs.length === 0;
+  showSongs();
+  showNori(nori);
 });
 
 connect();

@@ -1,0 +1,8 @@
+# nori sends an MP3 file as it is, and the speaker decodes it itself.
+expect net=ready within=120
+connect
+song mp3 "Wind" artist="Tones" seconds=6 hz=659 cover=4caf50
+expect cast=1 playing=1 title="Wind" cover=1
+screen 4caf50
+sound
+shot playing

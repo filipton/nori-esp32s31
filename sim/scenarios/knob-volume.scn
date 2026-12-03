@@ -1,0 +1,14 @@
+# Turning the knob sets the volume, and nori is told it as the speaker's own.
+expect net=ready within=120
+connect
+song pcm "Loud" rate=22050 seconds=10 cover=e8743b
+expect playing=1
+# The speaker tells nori its volume when audio starts.
+heard volume 0.3
+turn 4
+expect volume=40
+heard volume 0.4
+shot louder
+turn -8
+expect volume=20
+heard volume 0.2

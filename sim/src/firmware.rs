@@ -63,13 +63,21 @@ pub fn build(root: &Path) -> Result<PathBuf> {
     Ok(dir.join("riscv32imafc-unknown-none-elf/release/nori-esp32s31"))
 }
 
-/// The merged flash image of `elf`, with the speaker set up to join esp-emu's network as `name`.
-pub fn image(root: &Path, elf: &Path, name: &str) -> Result<PathBuf> {
-    let image = dir(root).join("flash.bin");
-    run(Command::new("espflash")
+/// The merged flash image of `elf` at `image`, with the speaker set up to join esp-emu's network
+/// as `name`.
+pub fn image(elf: &Path, name: &str, image: &Path) -> Result<()> {
+    let saved = Command::new("espflash")
         .args(["save-image", "--chip", "esp32s31", "--merge"])
         .arg(elf)
-        .arg(&image))?;
+        .arg(image)
+        .output()
+        .context("espflash is not installed")?;
+    if !saved.status.success() {
+        bail!(
+            "espflash could not save the image: {}",
+            String::from_utf8_lossy(&saved.stderr)
+        );
+    }
 
     // What the wifimanager stores once it is set up (esp-hal-wifimanager's `WIFI_SETUP`).
     let setup =
@@ -83,14 +91,14 @@ pub fn image(root: &Path, elf: &Path, name: &str) -> Result<PathBuf> {
         )],
     };
     let nvs = nvs.generate_partition(NVS_SIZE).context("nvs")?;
-    let mut flash = fs::read(&image)?;
+    let mut flash = fs::read(image)?;
     ensure!(
         flash.len() >= NVS_OFFSET + NVS_SIZE,
         "the image has no room for NVS"
     );
     flash[NVS_OFFSET..NVS_OFFSET + nvs.len()].copy_from_slice(&nvs);
-    fs::write(&image, flash)?;
-    Ok(image)
+    fs::write(image, flash)?;
+    Ok(())
 }
 
 /// esp-hal's checkout as Cargo resolved it, and the crates of it the firmware uses.

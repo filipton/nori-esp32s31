@@ -1,0 +1,8 @@
+# nori casts a PCM song: its title and cover show, and it sounds.
+expect net=ready within=120
+connect
+song pcm "Morning" artist="Tones" rate=22050 seconds=6 cover=e8743b
+expect cast=1 playing=1 title="Morning" artist="Tones" cover=1
+screen e8743b
+sound
+shot playing
