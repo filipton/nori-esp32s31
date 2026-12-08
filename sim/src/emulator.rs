@@ -87,20 +87,6 @@ async fn forward_lines(output: impl AsyncRead + Unpin, hub: Arc<Hub>, echo: bool
         if echo {
             println!("{line}");
         }
-        hub.log(&strip_colors(&line));
+        hub.log(&strip_ansi_escapes::strip_str(&line));
     }
-}
-
-/// `line` without its ANSI color sequences.
-fn strip_colors(line: &str) -> String {
-    let mut out = String::with_capacity(line.len());
-    let mut chars = line.chars();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            chars.by_ref().find(|c| c.is_ascii_alphabetic());
-        } else {
-            out.push(c);
-        }
-    }
-    out
 }

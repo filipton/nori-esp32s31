@@ -1,5 +1,5 @@
-//! A scenario file: one step a line, words split on spaces (a quoted word keeps its spaces),
-//! `key=value` options after the words, `#` starting a comment.
+//! A scenario file: one step a line, split into words as a shell does (quotes, `#` comments),
+//! `key=value` options after the words.
 
 use std::time::Duration;
 
@@ -72,41 +72,16 @@ impl Words {
 }
 
 fn words(line: &str) -> Result<Words> {
-    // A comment starts with a `#` that starts a word outside quotes (`cover=#e8743b` is no comment).
-    let starts_word = |at: usize| at == 0 || line[..at].ends_with([' ', '\t']);
-    let in_quotes = |at: usize| line[..at].matches('"').count() % 2 == 1;
-    let comment = line
-        .char_indices()
-        .find(|&(at, c)| c == '#' && starts_word(at) && !in_quotes(at));
-    let line = comment.map_or(line, |(at, _)| &line[..at]);
-    let mut all = Vec::new();
-    let mut word = String::new();
-    let mut quoted = false;
-    let mut had_quotes = false;
-    for c in line.chars() {
-        match c {
-            '"' => (quoted, had_quotes) = (!quoted, true),
-            ' ' | '\t' if !quoted => {
-                if !word.is_empty() || had_quotes {
-                    all.push((std::mem::take(&mut word), had_quotes));
-                }
-                had_quotes = false;
-            }
-            c => word.push(c),
-        }
-    }
-    ensure!(!quoted, "a quote is not closed");
-    if !word.is_empty() || had_quotes {
-        all.push((word, had_quotes));
-    }
     let mut words = Words {
         plain: Vec::new(),
         options: Vec::new(),
     };
-    for (word, had_quotes) in all {
+    for word in shlex::split(line).context("a quote is not closed")? {
         match word.split_once('=') {
             // `title="A = B"` is an option; `"A = B"` alone is a plain word.
-            Some((key, value)) if !had_quotes || !key.contains(' ') => {
+            Some((key, value))
+                if !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric()) =>
+            {
                 words.options.push((key.to_string(), value.to_string()))
             }
             _ => words.plain.push(word),
