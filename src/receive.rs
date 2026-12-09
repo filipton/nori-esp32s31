@@ -1,4 +1,4 @@
-//! nori's deep cast on [`PORT`], one connection at a time (docs/developers/plugins.md, "Deep sinks"):
+//! nori's deep cast on [`PORT`], one connection at a time (docs/developers/plugin-host.md, "Deep sinks"):
 //! the socket is read always, audio goes into the stream as it comes, and the speaker asks for more
 //! with `Want` when it holds under half its depth. Control frames are answered at once.
 

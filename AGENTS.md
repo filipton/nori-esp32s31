@@ -1,7 +1,7 @@
 # AGENTS.md
 
 A [nori](https://github.com/norifm/nori) speaker for the ESP32-S31. nori's repository is public: read it
-for how nori works (the sink protocol in `crates/sink-protocol`, `docs/developers/plugins.md`), how it
+for how nori works (the sink protocol in `crates/sink-protocol`, `docs/developers/plugin-host.md`), how it
 writes commits, and its own `AGENTS.md`.
 
 ## Commits
