@@ -35,7 +35,7 @@ BOOT is play-pause, held for next.
 ## Without a board
 
 ```sh
-cargo sim   # the firmware in esp-emu, its screens and knob on http://127.0.0.1:8031
+cargo sim   # the firmware in esp-emu, its screens, knob and a nori on http://127.0.0.1:8031
 ```
 
 See [sim/README.md](sim/README.md).
@@ -43,6 +43,6 @@ See [sim/README.md](sim/README.md).
 ## Checks
 
 ```sh
-cd check && cargo test --release --target x86_64-unknown-linux-gnu   # needs flac and ffmpeg
-python3 check/send.py <host>                                         # test tones to a running speaker
+cd check && cargo test --release --target x86_64-unknown-linux-gnu   # the stream and decoders; needs flac and ffmpeg
+cargo sim test                                                       # the firmware's scenarios in esp-emu
 ```
