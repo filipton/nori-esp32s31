@@ -1,8 +1,8 @@
 name: Release
 
 # Builds the firmware and publishes a GitHub release with its flash image. Push a tag
-# (`git tag v0.2.0 && git push origin v0.2.0`), or run it by hand with a version: it then tags the
-# commit it runs on.
+# (`git tag v0.2.0 && git push origin v0.2.0`), create the release on GitHub (its tag push runs this
+# and the files are added to it), or run it by hand with a version: it then tags the commit it runs on.
 
 on:
   push:
@@ -29,15 +29,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Check version
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ ! "$VERSION" =~ ^v[0-9A-Za-z.+-]+$ ]]; then
             echo "::error::Invalid version '$VERSION': expected v<version>"
-            exit 1
-          fi
-          if gh release view "$VERSION" > /dev/null 2>&1; then
-            echo "::error::Release $VERSION already exists"
             exit 1
           fi
 
@@ -65,4 +59,10 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --generate-notes dist/*
+        # A release made on GitHub already exists when its tag push runs this: add the files to it.
+        run: |
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            gh release upload "$VERSION" --clobber dist/*
+          else
+            gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --generate-notes dist/*
+          fi
